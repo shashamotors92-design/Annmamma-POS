@@ -197,7 +197,7 @@
 <h2>Recipe / Ingredients for Menu Items</h2>
 <p class="tiny muted">Set the ingredient quantity needed for one menu item. When an order is completed, the matching quantities are automatically deducted from Kitchen Stock. The same kitchen ingredient can be used in many menu items.</p>
 <label>MENU ITEM</label><select id="recipeProduct"></select>
-<label>PORTION SIZE</label><select id="recipeSize"><option value="Standard">Standard / Single</option><option value="Medium">Medium</option><option value="Large">Large</option></select>\n<div id="recipeBothSizesWrap" class="hidden" style="margin:2px 0 12px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#f8fafc"><label style="display:flex;align-items:center;gap:9px;color:#202938;font-size:13px"><input id="recipeBothSizes" type="checkbox" checked style="width:auto;margin:0"> Use this ingredient for BOTH Medium and Large</label><p class="tiny muted" style="margin:7px 0 0">Common ingredients (onion, spices, oil, etc.) සඳහා tick කරන්න. Rice / Noodles වැනි main ingredient එක වෙනස් නම් tick එක ඉවත් කර Portion Size එක තෝරන්න.</p></div>
+<label>PORTION SIZE</label><select id="recipeSize"><option value="Standard">Standard / Single</option><option value="Medium">Medium</option><option value="Large">Large</option></select>
 <div class="grid2"><div><label>KITCHEN INGREDIENT</label><select id="recipeIngredient"></select></div><div><label>QUANTITY PER ONE SERVING</label><input id="recipeQty" type="number" min="0.001" step="any" placeholder="e.g. 150"></div></div>
 <p id="recipeUnit" class="tiny muted">Unit will follow the Kitchen Stock item.</p>
 <button id="saveRecipe" class="orange" type="button">Add Ingredient to Recipe</button>
@@ -238,7 +238,33 @@ async function load(){let [a,b,c]=await Promise.all([db.from("categories").selec
     if(!createError && created) cats.push(created);
     else if(createError) console.warn("Could not auto-create Drinks & Beverages category:",createError.message);
   }
-  products=(b.data||[]).filter(p=>!removedCategoryIds.has(p.category_id));orders=c.data||[];renderCats();renderItems();renderCart();renderOrders();renderReports();$("product").innerHTML=products.map(p=>`<option value="${p.id}">${p.name}${isDrinkProduct(p)?" · Dine In "+money(p.dine_in_price)+" / Takeaway "+money(p.takeaway_price):(p.price===null?" (Price missing)":" · Large "+money(p.price)+(p.medium_price!=null?" / Medium "+money(p.medium_price):""))}</option>`).join("");$("newProductCategory").innerHTML=cats.map(c=>`<option value="${c.id}">${c.name}</option>`).join("");$("editProductCategory").innerHTML=cats.map(c=>`<option value="${c.id}">${c.name}</option>`).join("");syncNewProductPriceFields();syncMenuEditor();await loadKitchenStock()}
+  const todayInColombo=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Colombo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  products=(b.data||[]).filter(p=>!removedCategoryIds.has(p.category_id)&&(todayInColombo==="2026-12-01"||!isTodayPizzaOfferName(p.name)));
+  await ensureTodayPizzaOffer();
+  orders=c.data||[];renderCats();renderItems();renderCart();renderOrders();renderReports();$("product").innerHTML=products.map(p=>`<option value="${p.id}">${p.name}${isDrinkProduct(p)?" · Dine In "+money(p.dine_in_price)+" / Takeaway "+money(p.takeaway_price):(p.price===null?" (Price missing)":" · Large "+money(p.price)+(p.medium_price!=null?" / Medium "+money(p.medium_price):""))}</option>`).join("");$("newProductCategory").innerHTML=cats.map(c=>`<option value="${c.id}">${c.name}</option>`).join("");$("editProductCategory").innerHTML=cats.map(c=>`<option value="${c.id}">${c.name}</option>`).join("");syncNewProductPriceFields();syncMenuEditor();await loadKitchenStock()}
+function isTodayPizzaOfferName(name){return String(name||"").trim().toLowerCase()==="pizza combo offer (today only)"}
+async function ensureTodayPizzaOffer(){
+ const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Colombo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ if(today!=="2026-12-01")return;
+ const norm=v=>String(v||"").trim().toLowerCase().replace(/\s+/g," ");
+ const italian=products.find(p=>norm(p.name)==="italian margarita pizza");
+ const sausage=products.find(p=>norm(p.name)==="chicken sausage pizza");
+ if(!italian||!sausage){console.warn("Today's pizza offer was not added: both source pizza menu items must exist first.");return}
+ let offer=products.find(p=>isTodayPizzaOfferName(p.name));
+ if(!offer&&staff?.role==="owner"){
+  let offerCategory=cats.find(c=>norm(c.name)==="special offers");
+  if(!offerCategory){
+   const {data,error}=await db.from("categories").insert({name:"Special Offers"}).select("id,name").single();
+   if(error){console.warn("Could not create Special Offers category:",error.message);return}
+   offerCategory={...data,name:displayCategoryName(data.name)};cats.push(offerCategory);
+  }
+  const nextSort=products.reduce((m,p)=>Math.max(m,Number(p.sort_order)||0),0)+1;
+  const {data,error}=await db.from("products").insert({name:"Pizza Combo Offer (Today Only)",category_id:offerCategory.id,price:2900,active:true,sort_order:nextSort}).select("id,name,price,active,sort_order,category_id").single();
+  if(error){console.warn("Could not create today's pizza offer:",error.message);return}
+  offer=data;products.push(offer);
+ }
+ if(offer){offer.recipeProductIds=[italian.id,sausage.id];offer.isTodayPizzaOffer=true;}
+}
 function renderCats(){ $("categories").innerHTML="";["All",...cats.map(c=>c.name)].forEach(n=>{let b=document.createElement("button");b.textContent=n;b.className=n===category?"orange":"secondary";b.onclick=()=>{category=n;renderCats();renderItems()};$("categories").append(b)})}
 
 let kitchenStockItems=[],stockMovements=[];
@@ -277,8 +303,6 @@ async function loadRecipeManager(){
 function syncRecipeSizeOptions(){
  const p=products.find(x=>String(x.id)===String($("recipeProduct").value));
  const catName=cats.find(c=>String(c.id)===String(p?.category_id))?.name||"";
- const portionProduct=isPortionCategoryName(catName);
- $("recipeBothSizesWrap").classList.toggle("hidden",!portionProduct);
  const size=$("recipeSize").value;
  $("recipeSize").innerHTML=isPortionCategoryName(catName)
   ? '<option value="Medium">Medium</option><option value="Large">Large</option>'
@@ -314,17 +338,13 @@ async function saveRecipe(){
  if(staff?.role!=="owner")return;
  const productId=$("recipeProduct").value,itemId=$("recipeIngredient").value,qty=Number($("recipeQty").value);
  if(!productId||!itemId||!Number.isFinite(qty)||qty<=0){$("recipeMsg").textContent="Select a menu item, ingredient and enter a quantity greater than zero.";return}
- const selectedSize=$("recipeSize").value;
- const applyBoth=!$("recipeBothSizesWrap").classList.contains("hidden")&&$("recipeBothSizes").checked;
- const targetSizes=applyBoth?["Medium","Large"]:[selectedSize];
- for(const portionSize of targetSizes){
-  const existing=productRecipes.find(r=>String(r.product_id)===String(productId)&&String(r.kitchen_item_id)===String(itemId)&&String(r.portion_size||"Standard")===portionSize);
-  const result=existing
-   ? await db.from("product_recipes").update({quantity_per_serving:qty}).eq("id",existing.id)
-   : await db.from("product_recipes").insert({product_id:productId,kitchen_item_id:itemId,portion_size:portionSize,quantity_per_serving:qty});
-  if(result.error){$("recipeMsg").textContent="Could not save ingredient for "+portionSize+": "+result.error.message;await loadRecipeManager();return}
- }
- $("recipeQty").value="";$("recipeMsg").textContent=applyBoth?"Ingredient saved for BOTH Medium and Large.":"Ingredient saved for "+selectedSize+".";
+ const portionSize=$("recipeSize").value;
+ const existing=productRecipes.find(r=>String(r.product_id)===String(productId)&&String(r.kitchen_item_id)===String(itemId)&&String(r.portion_size||"Standard")===portionSize);
+ const result=existing
+  ? await db.from("product_recipes").update({quantity_per_serving:qty}).eq("id",existing.id)
+  : await db.from("product_recipes").insert({product_id:productId,kitchen_item_id:itemId,portion_size:portionSize,quantity_per_serving:qty});
+ if(result.error){$("recipeMsg").textContent="Could not save ingredient: "+result.error.message;return}
+ $("recipeQty").value="";$("recipeMsg").textContent=existing?"Ingredient quantity updated.":"Ingredient added to recipe.";
  await loadRecipeManager();
 }
 async function deleteRecipe(id){
@@ -337,21 +357,33 @@ async function recordAutoKitchenUsage(items,orderNo){
  const {data:allRecipes,error:recipeError}=await db.from("product_recipes").select("product_id,kitchen_item_id,portion_size,quantity_per_serving");
  if(recipeError)return "Order saved, but recipe data could not be read: "+recipeError.message;
  const recipeByProduct=new Map();
+ const missingRecipeIds=new Set();
  for(const line of items){
-  const requestedSize=line.portionSize||"Standard";
-  const rows=(allRecipes||[]).filter(r=>String(r.product_id)===String(line.id)&&String(r.portion_size||"Standard")===requestedSize);
-  for(const r of rows){
-   const key=String(r.kitchen_item_id);
-   recipeByProduct.set(key,(recipeByProduct.get(key)||0)+Number(r.quantity_per_serving)*Number(line.qty));
+  // The one-line pizza offer consumes the Standard recipes of both included pizzas.
+  const recipeTargets=Array.isArray(line.recipeProductIds)&&line.recipeProductIds.length
+    ? line.recipeProductIds.map(productId=>({productId,size:"Standard"}))
+    : [{productId:line.id,size:line.portionSize||"Standard"}];
+  for(const target of recipeTargets){
+   const rows=(allRecipes||[]).filter(r=>String(r.product_id)===String(target.productId)&&String(r.portion_size||"Standard")===target.size);
+   if(!rows.length)missingRecipeIds.add(String(target.productId));
+   for(const r of rows){
+    const key=String(r.kitchen_item_id);
+    recipeByProduct.set(key,(recipeByProduct.get(key)||0)+Number(r.quantity_per_serving)*Number(line.qty));
+   }
   }
  }
  const movements=[...recipeByProduct.entries()].filter(([,qty])=>qty>0).map(([kitchen_item_id,quantity])=>({
   kitchen_item_id,movement_type:"use",quantity,movement_date:localDateInput(),note:"Auto recipe usage · Order "+orderNo
  }));
- if(!movements.length)return "";
- const {error}=await db.from("kitchen_stock_movements").insert(movements);
- if(error)return "Order saved, but Kitchen Stock was not deducted: "+error.message;
- await loadKitchenStock();
+ if(movements.length){
+  const {error}=await db.from("kitchen_stock_movements").insert(movements);
+  if(error)return "Order saved, but Kitchen Stock was not deducted: "+error.message;
+  await loadKitchenStock();
+ }
+ if(missingRecipeIds.size){
+  const missingNames=[...missingRecipeIds].map(id=>products.find(p=>String(p.id)===id)?.name||"Pizza item");
+  return "Order saved. Add Standard ingredient recipes for: "+missingNames.join(" and ")+". Their ingredients were not deducted from Kitchen Stock.";
+ }
  return "";
 }
 
@@ -544,7 +576,7 @@ function isPortionProduct(p){
 let pendingPortionProduct=null;
 function openPortionModal(p){pendingPortionProduct=p;$("portionProductName").textContent=p.name;$("chooseMedium").textContent="Medium"+(Number(p.medium_price)>0?" · "+money(p.medium_price):" · Price not set");$("chooseLarge").textContent="Large"+(Number(p.price)>0?" · "+money(p.price):" · Price not set");$("chooseMedium").disabled=!(Number(p.medium_price)>0);$("chooseLarge").disabled=!(Number(p.price)>0);$("portionModal").classList.remove("hidden")}
 function closePortionModal(){pendingPortionProduct=null;$("portionModal").classList.add("hidden")}
-function addProductToCart(p,size,unitPrice){let drink=isDrinkProduct(p);let alreadyInCart=cart.some(x=>x.id===p.id&&(drink||x.portionSize===(size||null)));if(alreadyInCart){alert(p.name+(size?" ("+size+")":"")+" is already added to this order. Use the + button in Current Order to increase the quantity.");return}cart.push({id:p.id,name:p.name,portionSize:size||null,price:unitPrice,qty:1,priceEditable:drink,manualPrice:false,defaultPrice:unitPrice,dineInPrice:p.dine_in_price,takeawayPrice:p.takeaway_price});renderCart()}
+function addProductToCart(p,size,unitPrice){let drink=isDrinkProduct(p);let alreadyInCart=cart.some(x=>x.id===p.id&&(drink||x.portionSize===(size||null)));if(alreadyInCart){alert(p.name+(size?" ("+size+")":"")+" is already added to this order. Use the + button in Current Order to increase the quantity.");return}cart.push({id:p.id,name:p.name,portionSize:size||null,price:unitPrice,qty:1,priceEditable:drink,manualPrice:false,defaultPrice:unitPrice,dineInPrice:p.dine_in_price,takeawayPrice:p.takeaway_price,recipeProductIds:p.recipeProductIds||null});renderCart()}
 $("chooseMedium").onclick=()=>{if(!pendingPortionProduct)return;let p=pendingPortionProduct;addProductToCart(p,"Medium",Number(p.medium_price));closePortionModal()};
 $("chooseLarge").onclick=()=>{if(!pendingPortionProduct)return;let p=pendingPortionProduct;addProductToCart(p,"Large",Number(p.price));closePortionModal()};
 $("cancelPortion").onclick=closePortionModal;
