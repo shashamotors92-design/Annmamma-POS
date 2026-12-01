@@ -190,7 +190,19 @@
 <hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><h2>Expenses for Selected Date</h2><div style="overflow:auto"><table><thead><tr><th>Type</th><th>Description</th><th>Amount</th><th>Actions</th></tr></thead><tbody id="expenseRows"></tbody></table></div>
 <button id="printDailyExpense" class="secondary" type="button" style="margin-top:12px">Print Daily Report</button>
 </section>
-<section id="menu" class="hidden panel"><h2>Menu Management</h2><p class="tiny muted">Owner access only. Add new menu items, update prices and upload your own photo for each menu item.</p><h2 style="margin-top:18px">Add New Menu Item</h2><label>FOOD / DRINK NAME</label><input id="newProductName" type="text" maxlength="100" placeholder="e.g. Beef Kottu"><label>CATEGORY</label><select id="newProductCategory"></select><div class="category-add-row"><input id="newCategoryName" type="text" maxlength="60" placeholder="New category name"><button id="addCategory" class="secondary" type="button">Add Category</button></div><div id="standardPriceFields"><label>PRICE (LKR)</label><input id="newProductPrice" type="number" min="0" step="0.01" placeholder="Price"><label>MEDIUM PRICE (LKR)</label><input id="newProductMediumPrice" type="number" min="0" step="0.01" placeholder="Medium price (optional)"></div><div id="drinkPriceFields" class="hidden"><label>DINE IN PRICE (LKR)</label><input id="newDrinkDinePrice" type="number" min="0" step="0.01" placeholder="Dine in price"><label>TAKEAWAY / DELIVERY PRICE (LKR)</label><input id="newDrinkTakePrice" type="number" min="0" step="0.01" placeholder="Takeaway price"></div><button id="addProduct" class="orange">Add to Menu</button><hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><h2>Manage Existing Menu Item</h2><label>MENU ITEM</label><select id="product"></select><label>ITEM NAME</label><input id="editProductName" type="text" maxlength="100" placeholder="Food or drink name"><label>CATEGORY</label><select id="editProductCategory"></select><button id="deleteProduct" type="button" style="background:#a52828;margin:0 0 12px;width:100%">Permanently Delete Selected Menu Item</button><div id="standardEditPrice"><label>PRICE (LKR)</label><input id="price" type="number" min="0" step=".01"><label>MEDIUM PRICE (LKR)</label><input id="mediumPrice" type="number" min="0" step=".01" placeholder="Medium price (optional)"></div><div id="drinkEditPrices" class="hidden"><label>DINE IN PRICE (LKR)</label><input id="editDrinkDinePrice" type="number" min="0" step=".01"><label>TAKEAWAY / DELIVERY PRICE (LKR)</label><input id="editDrinkTakePrice" type="number" min="0" step=".01"></div><button id="saveprice" class="orange" type="button">Save Changes</button><hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><h2>Upload Food Photo</h2><p class="tiny muted">Choose a photo from your phone or computer. It will be saved only for the selected menu item.</p><div id="photoCurrent" class="tiny muted" style="margin:8px 0">No photo uploaded for this item yet.</div><input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp"><button id="uploadPhoto" class="orange">Upload photo for this item</button> <button id="removePhoto" class="secondary">Remove photo</button><p id="menumsg" class="tiny"></p></section></main><div id="portionModal" class="portion-modal hidden" role="dialog" aria-modal="true" aria-labelledby="portionTitle">
+<section id="menu" class="hidden panel"><h2>Menu Management</h2><p class="tiny muted">Owner access only. Add new menu items, update prices and upload your own photo for each menu item.</p><h2 style="margin-top:18px">Add New Menu Item</h2><label>FOOD / DRINK NAME</label><input id="newProductName" type="text" maxlength="100" placeholder="e.g. Beef Kottu"><label>CATEGORY</label><select id="newProductCategory"></select><div class="category-add-row"><input id="newCategoryName" type="text" maxlength="60" placeholder="New category name"><button id="addCategory" class="secondary" type="button">Add Category</button></div><div id="standardPriceFields"><label>PRICE (LKR)</label><input id="newProductPrice" type="number" min="0" step="0.01" placeholder="Price"><label>MEDIUM PRICE (LKR)</label><input id="newProductMediumPrice" type="number" min="0" step="0.01" placeholder="Medium price (optional)"></div><div id="drinkPriceFields" class="hidden"><label>DINE IN PRICE (LKR)</label><input id="newDrinkDinePrice" type="number" min="0" step="0.01" placeholder="Dine in price"><label>TAKEAWAY / DELIVERY PRICE (LKR)</label><input id="newDrinkTakePrice" type="number" min="0" step="0.01" placeholder="Takeaway price"></div><button id="addProduct" class="orange">Add to Menu</button><hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><h2>Manage Existing Menu Item</h2><label>MENU ITEM</label><select id="product"></select><label>ITEM NAME</label><input id="editProductName" type="text" maxlength="100" placeholder="Food or drink name"><label>CATEGORY</label><select id="editProductCategory"></select><button id="deleteProduct" type="button" style="background:#a52828;margin:0 0 12px;width:100%">Permanently Delete Selected Menu Item</button><div id="standardEditPrice"><label>PRICE (LKR)</label><input id="price" type="number" min="0" step=".01"><label>MEDIUM PRICE (LKR)</label><input id="mediumPrice" type="number" min="0" step=".01" placeholder="Medium price (optional)"></div><div id="drinkEditPrices" class="hidden"><label>DINE IN PRICE (LKR)</label><input id="editDrinkDinePrice" type="number" min="0" step=".01"><label>TAKEAWAY / DELIVERY PRICE (LKR)</label><input id="editDrinkTakePrice" type="number" min="0" step=".01"></div><button id="saveprice" class="orange" type="button">Save Changes</button><hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><h2>Upload Food Photo</h2><p class="tiny muted">Choose a photo from your phone or computer. It will be saved only for the selected menu item.</p><div id="photoCurrent" class="tiny muted" style="margin:8px 0">No photo uploaded for this item yet.</div><input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp"><button id="uploadPhoto" class="orange">Upload photo for this item</button> <button id="removePhoto" class="secondary">Remove photo</button><p id="menumsg" class="tiny"></p>
+<hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+<h2>Recipe / Ingredients for Menu Items</h2>
+<p class="tiny muted">Set the ingredient quantity needed for one menu item. When an order is completed, the matching quantities are automatically deducted from Kitchen Stock. The same kitchen ingredient can be used in many menu items.</p>
+<label>MENU ITEM</label><select id="recipeProduct"></select>
+<label>PORTION SIZE</label><select id="recipeSize"><option value="Standard">Standard / Single</option><option value="Medium">Medium</option><option value="Large">Large</option></select>
+<div class="grid2"><div><label>KITCHEN INGREDIENT</label><select id="recipeIngredient"></select></div><div><label>QUANTITY PER ONE SERVING</label><input id="recipeQty" type="number" min="0.001" step="any" placeholder="e.g. 150"></div></div>
+<p id="recipeUnit" class="tiny muted">Unit will follow the Kitchen Stock item.</p>
+<button id="saveRecipe" class="orange" type="button">Add Ingredient to Recipe</button>
+<p id="recipeMsg" class="tiny muted"></p>
+<h3 style="margin-top:18px">Selected Menu Item – Ingredients</h3>
+<div style="overflow:auto"><table><thead><tr><th>Ingredient</th><th>Qty per serving</th><th>Unit</th><th>Action</th></tr></thead><tbody id="recipeRows"></tbody></table></div>
+</section></main><div id="portionModal" class="portion-modal hidden" role="dialog" aria-modal="true" aria-labelledby="portionTitle">
   <div class="portion-card"><h2 id="portionTitle">Choose Size</h2><p id="portionProductName" class="muted"></p>
     <button id="chooseMedium" class="portion-choice" type="button">Medium</button>
     <button id="chooseLarge" class="portion-choice" type="button">Large</button>
@@ -235,6 +247,82 @@ function renderStockStats(){let today=localDateInput(),todayRows=stockMovements.
 async function saveStockMovement(type){let itemId=$(type==="in"?"stockInItem":"stockUseItem").value,qty=Number($(type==="in"?"stockInQty":"stockUseQty").value),date=$(type==="in"?"stockInDate":"stockUseDate").value,note=$(type==="in"?"stockInNote":"stockUseNote").value.trim(),msg=$(type==="in"?"stockInMsg":"stockUseMsg"),btn=$(type==="in"?"saveStockIn":"saveStockUse");if(!itemId||!Number.isFinite(qty)||qty<=0||!date){msg.textContent="Select an item, enter a valid quantity and date.";return}if(type==="use"&&qty>stockBalance(itemId)){msg.textContent="Usage is greater than available stock. Remaining: "+stockBalance(itemId);return}btn.disabled=true;msg.textContent="Saving...";let {error}=await db.from("kitchen_stock_movements").insert({kitchen_item_id:itemId,movement_type:type,quantity:qty,movement_date:date,note:note||null,created_by:user.id});btn.disabled=false;if(error){msg.textContent="Could not save: "+error.message;return}$(type==="in"?"stockInQty":"stockUseQty").value="";$(type==="in"?"stockInNote":"stockUseNote").value="";msg.textContent=type==="in"?"Stock In saved successfully.":"Daily usage saved successfully.";await loadKitchenStock()}
 async function saveStockItemSettings(){let id=$("stockSettingItem").value,unit=$("stockSettingUnit").value,low=Number($("stockLowLimit").value);if(!id||!Number.isFinite(low)||low<0){$("stockSettingsMsg").textContent="Enter a valid low stock limit.";return}let {error}=await db.from("kitchen_items").update({unit,low_stock:low}).eq("id",id);$("stockSettingsMsg").textContent=error?"Could not save: "+error.message:"Item settings saved.";if(!error)await loadKitchenStock()}
 function filterStockHistory(){let from=$("stockHistoryFrom").value,to=$("stockHistoryTo").value;renderStockHistory(stockMovements.filter(x=>(!from||x.movement_date>=from)&&(!to||x.movement_date<=to)))}
+
+
+// Recipe management: one recipe quantity per menu item; ingredients link to Kitchen Stock.
+let productRecipes=[];
+async function loadRecipeManager(){
+  if(staff?.role!=="owner")return;
+  const productSelect=$("recipeProduct"),ingredientSelect=$("recipeIngredient");
+  const selected=productSelect.value;
+  productSelect.innerHTML=products.map(p=>`<option value="${p.id}">${p.name}</option>`).join("");
+  if(selected&&products.some(p=>String(p.id)===String(selected)))productSelect.value=selected;
+  ingredientSelect.innerHTML=kitchenStockItems.map(x=>`<option value="${x.id}">${x.name} (${x.unit||"pieces"})</option>`).join("");
+  const {data,error}=await db.from("product_recipes").select("id,product_id,kitchen_item_id,portion_size,quantity_per_serving").order("created_at");
+  if(error){$("recipeMsg").textContent="Recipe table setup required. Run the Recipe SQL provided with this update. Details: "+error.message;return}
+  productRecipes=data||[];
+  syncRecipeSizeOptions();syncRecipeUnit();renderRecipeRows();
+}
+function syncRecipeSizeOptions(){
+ const p=products.find(x=>String(x.id)===String($("recipeProduct").value));
+ const catName=cats.find(c=>String(c.id)===String(p?.category_id))?.name||"";
+ const size=$("recipeSize").value;
+ $("recipeSize").innerHTML=isPortionCategoryName(catName)
+  ? '<option value="Medium">Medium</option><option value="Large">Large</option>'
+  : '<option value="Standard">Standard / Single</option>';
+ if([...$("recipeSize").options].some(o=>o.value===size))$("recipeSize").value=size;
+}
+function syncRecipeUnit(){const x=kitchenStockItems.find(i=>String(i.id)===String($("recipeIngredient").value));$("recipeUnit").textContent=x?"Kitchen Stock unit: "+(x.unit||"pieces"):"Add Kitchen Stock items first."}
+function renderRecipeRows(){
+ const pid=$("recipeProduct").value;$("recipeRows").innerHTML="";
+ productRecipes.filter(r=>String(r.product_id)===String(pid)&&String(r.portion_size||"Standard")===String($("recipeSize").value)).forEach(r=>{
+  const ingredient=kitchenStockItems.find(x=>String(x.id)===String(r.kitchen_item_id));
+  const tr=document.createElement("tr");
+  [ingredient?.name||"Unknown ingredient",Number(r.quantity_per_serving).toLocaleString("en-LK",{maximumFractionDigits:4}),ingredient?.unit||"—"].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td)});
+  const td=document.createElement("td"),btn=document.createElement("button");btn.type="button";btn.className="secondary";btn.textContent="Remove";btn.onclick=()=>deleteRecipe(r.id);td.append(btn);tr.append(td);$("recipeRows").append(tr);
+ });
+ if(!$("recipeRows").children.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.textContent="No ingredients added for this menu item yet.";tr.append(td);$("recipeRows").append(tr)}
+}
+async function saveRecipe(){
+ if(staff?.role!=="owner")return;
+ const productId=$("recipeProduct").value,itemId=$("recipeIngredient").value,qty=Number($("recipeQty").value);
+ if(!productId||!itemId||!Number.isFinite(qty)||qty<=0){$("recipeMsg").textContent="Select a menu item, ingredient and enter a quantity greater than zero.";return}
+ const portionSize=$("recipeSize").value;
+ const existing=productRecipes.find(r=>String(r.product_id)===String(productId)&&String(r.kitchen_item_id)===String(itemId)&&String(r.portion_size||"Standard")===portionSize);
+ const result=existing
+  ? await db.from("product_recipes").update({quantity_per_serving:qty}).eq("id",existing.id)
+  : await db.from("product_recipes").insert({product_id:productId,kitchen_item_id:itemId,portion_size:portionSize,quantity_per_serving:qty});
+ if(result.error){$("recipeMsg").textContent="Could not save ingredient: "+result.error.message;return}
+ $("recipeQty").value="";$("recipeMsg").textContent=existing?"Ingredient quantity updated.":"Ingredient added to recipe.";
+ await loadRecipeManager();
+}
+async function deleteRecipe(id){
+ if(!confirm("Remove this ingredient from the selected menu item's recipe?"))return;
+ const {error}=await db.from("product_recipes").delete().eq("id",id);
+ $("recipeMsg").textContent=error?"Could not remove ingredient: "+error.message:"Ingredient removed.";
+ if(!error)await loadRecipeManager();
+}
+async function recordAutoKitchenUsage(items,orderNo){
+ const {data:allRecipes,error:recipeError}=await db.from("product_recipes").select("product_id,kitchen_item_id,quantity_per_serving");
+ if(recipeError)return "Order saved, but recipe data could not be read: "+recipeError.message;
+ const recipeByProduct=new Map();
+ for(const line of items){
+  const requestedSize=line.portionSize||"Standard";
+  const rows=(allRecipes||[]).filter(r=>String(r.product_id)===String(line.id)&&String(r.portion_size||"Standard")===requestedSize);
+  for(const r of rows){
+   const key=String(r.kitchen_item_id);
+   recipeByProduct.set(key,(recipeByProduct.get(key)||0)+Number(r.quantity_per_serving)*Number(line.qty));
+  }
+ }
+ const movements=[...recipeByProduct.entries()].filter(([,qty])=>qty>0).map(([kitchen_item_id,quantity])=>({
+  kitchen_item_id,movement_type:"use",quantity,movement_date:localDateInput(),note:"Auto recipe usage · Order "+orderNo
+ }));
+ if(!movements.length)return "";
+ const {error}=await db.from("kitchen_stock_movements").insert(movements);
+ if(error)return "Order saved, but Kitchen Stock was not deducted: "+error.message;
+ await loadKitchenStock();
+ return "";
+}
 
 let beverageItems=[],beverageMovements=[];
 async function loadBeverageStock(){if(staff?.role!=="owner")return;let [a,b]=await Promise.all([db.from("beverage_stock_items").select("id,name,bottle_size,low_stock,is_active").order("name"),db.from("beverage_stock_movements").select("id,beverage_item_id,movement_type,quantity,movement_date,note,created_at").order("movement_date",{ascending:false}).limit(1000)]);if(a.error||b.error){$("bevAddMsg").textContent="Beverage stock setup required: "+(a.error||b.error).message+". Run the Beverage Stock SQL first.";return}beverageItems=a.data||[];beverageMovements=b.data||[];let activeBeverageItems=beverageItems.filter(x=>x.is_active!==false);["bevInItem","bevUseItem"].forEach(id=>$(id).innerHTML=activeBeverageItems.map(x=>`<option value="${x.id}">${x.name}${x.bottle_size?" · "+x.bottle_size:""}</option>`).join(""));$("bevDeleteItem").innerHTML=activeBeverageItems.map(x=>`<option value="${x.id}">${x.name}${x.bottle_size?" · "+x.bottle_size:""}</option>`).join("");$("bevDeleteBtn").disabled=!activeBeverageItems.length;["bevInDate","bevUseDate"].forEach(id=>$(id).value=localDateInput());renderBeverageStock();renderBeverageHistory(beverageMovements);$("bevItemCount").textContent=activeBeverageItems.length;$("bevLowCount").textContent=activeBeverageItems.filter(x=>beverageBalance(x.id)<=Number(x.low_stock||0)).length}
@@ -522,6 +610,7 @@ async function checkout(){
       const {error:updateError}=await db.from("orders").update({subtotal:newSubtotal,total:newTotal,amount_paid:newPaid,table_label:$("table").value.trim()||current.table_label||null}).eq("id",current.id);
       if(updateError){if(inserted?.length)await db.from("order_items").delete().in("id",inserted.map(x=>x.id));throw updateError;}
       beverageStockWarning=await recordAutoBeverageUsage(cart,current.order_no);
+       const kitchenWarning=await recordAutoKitchenUsage(cart,current.order_no);if(kitchenWarning)beverageStockWarning+=(beverageStockWarning?"\n":"")+kitchenWarning;
       const {data:allItems,error:itemsError}=await db.from("order_items").select("item_name,quantity,unit_price,line_total").eq("order_id",current.id);if(itemsError)throw itemsError;
       receiptItems=(allItems||[]).map(x=>({name:x.item_name,qty:Number(x.quantity),price:Number(x.unit_price)}));
       receiptNo=current.order_no;receiptSubtotal=newSubtotal;receiptService=current.order_type==="dine_in"?newTotal-newSubtotal:0;receiptTotal=newTotal;receiptPaid=newPaid;receiptDate=current.created_at;receiptTable=$("table").value.trim()||current.table_label||"";
@@ -529,6 +618,7 @@ async function checkout(){
       let no="AM-"+Date.now().toString().slice(-8);let {data:o,error}=await db.from("orders").insert({order_no:no,created_by:user.id,order_type:$("type").value,table_label:$("table").value.trim()||null,subtotal,discount:0,total,payment_method:$("payment").value,amount_paid:paid,status:"completed"}).select().single();if(error)throw error;
       let rows=cart.map(x=>({order_id:o.id,product_id:x.id,item_name:x.name+(x.portionSize?" ("+x.portionSize+")":""),quantity:x.qty,unit_price:x.price,line_total:x.price*x.qty}));let {error:e}=await db.from("order_items").insert(rows);if(e)throw e;
       beverageStockWarning=await recordAutoBeverageUsage(cart,no);
+       const kitchenWarning=await recordAutoKitchenUsage(cart,no);if(kitchenWarning)beverageStockWarning+=(beverageStockWarning?"\n":"")+kitchenWarning;
       receiptNo=no;receiptSubtotal=subtotal;receiptService=serviceCharge;receiptTotal=total;receiptPaid=paid;receiptItems=cart.map(x=>({...x,name:x.name+(x.portionSize?" ("+x.portionSize+")":"")}));receiptDate=new Date();receiptTable=$("table").value.trim();
     }
     makeReceipt(receiptNo,receiptSubtotal,receiptService,receiptTotal,receiptPaid,receiptItems,receiptDate,receiptTable);
@@ -656,7 +746,7 @@ async function deleteProductPermanently(){
 async function savePrice(){if(staff?.role!=="owner"){alert("Owner access only.");return}let id=$("product").value,p=products.find(x=>x.id===id),name=$("editProductName").value.trim(),categoryId=$("editProductCategory").value;if(!id||!p){$("menumsg").textContent="Select a menu item.";return}if(!name){$("menumsg").textContent="Enter the item name.";return}if(!categoryId){$("menumsg").textContent="Select a category.";return}let isDrink=isDrinkCategoryName(cats.find(c=>c.id===categoryId)?.name),payload={name,category_id:categoryId};if(isDrink){let a=$("editDrinkDinePrice").value,b=$("editDrinkTakePrice").value,d=a===""?null:Number(a),t=b===""?null:Number(b);if((a!==""&&(!Number.isFinite(d)||d<=0))||(b!==""&&(!Number.isFinite(t)||t<=0))){$("menumsg").textContent="Enter valid Dine In and Takeaway prices.";return}payload={...payload,price:null,medium_price:null,dine_in_price:d,takeaway_price:t}}else{let v=$("price").value,n=Number(v),mText=$("mediumPrice").value,m=mText===""?null:Number(mText);if(v===""||!Number.isFinite(n)||n<=0){$("menumsg").textContent="Enter a valid price.";return}if(mText!==""&&(!Number.isFinite(m)||m<=0)){$("menumsg").textContent="Enter a valid Medium price or leave it blank.";return}payload={...payload,price:n,medium_price:isPortionCategoryName(cats.find(c=>c.id===categoryId)?.name)?m:null,dine_in_price:null,takeaway_price:null}}$("saveprice").disabled=true;$("menumsg").textContent="Saving menu item changes...";try{let {error}=await db.from("products").update(payload).eq("id",id);if(error)throw error;$("menumsg").textContent="Menu item details updated successfully.";await load();$("product").value=id;syncMenuEditor()}catch(e){$("menumsg").textContent="Could not update menu item: "+e.message}finally{$("saveprice").disabled=false}}
 $("openLogin").onclick=()=>{$("home").classList.add("hidden");$("login").classList.remove("hidden");};
 $("contactButton").onclick=()=>{$("homeContact").classList.toggle("hidden");};
-$("signin").onclick=signIn;$("saveExpense").onclick=saveDailyExpense;$("expenseDate").onchange=loadDailyExpenses;$("printDailyExpense").onclick=printDailyExpenseReport;$("bevAddItem").onclick=addBeverageItem;$("bevDeleteBtn").onclick=deleteBeverageItem;$("bevSaveIn").onclick=()=>saveBeverageMovement("in");$("bevSaveUse").onclick=()=>saveBeverageMovement("use");$("bevLoadHistory").onclick=filterBeverageHistory;$("stockInItem").onchange=syncStockUnitFields;$("stockUseItem").onchange=syncStockUnitFields;$("stockSettingItem").onchange=syncStockSettings;$("saveStockIn").onclick=()=>saveStockMovement("in");$("saveStockUse").onclick=()=>saveStockMovement("use");$("saveStockSettings").onclick=saveStockItemSettings;$("stockSearch").oninput=renderStockTable;$("loadStockHistory").onclick=filterStockHistory;$("addCategory").onclick=addCategory;$("search").oninput=renderItems;$("type").onchange=()=>{cart.forEach(x=>{if(x.priceEditable&&!x.manualPrice){let next=$("type").value==="dine_in"?x.dineInPrice:x.takeawayPrice;x.price=Number(next)||0;x.defaultPrice=x.price}});renderItems();renderCart()};$("checkout").onclick=checkout;$("cancelOrderEdit").onclick=cancelOrderEdit;$("saveprice").onclick=savePrice;$("deleteProduct").onclick=deleteProductPermanently;$("addProduct").onclick=addProduct;$("loadPastSummary").onclick=loadPastSummary;$("product").onchange=syncMenuEditor;$("newProductCategory").onchange=syncNewProductPriceFields;$("editProductCategory").onchange=()=>{
+$("signin").onclick=signIn;$("saveExpense").onclick=saveDailyExpense;$("expenseDate").onchange=loadDailyExpenses;$("printDailyExpense").onclick=printDailyExpenseReport;$("bevAddItem").onclick=addBeverageItem;$("bevDeleteBtn").onclick=deleteBeverageItem;$("bevSaveIn").onclick=()=>saveBeverageMovement("in");$("bevSaveUse").onclick=()=>saveBeverageMovement("use");$("bevLoadHistory").onclick=filterBeverageHistory;$("stockInItem").onchange=syncStockUnitFields;$("stockUseItem").onchange=syncStockUnitFields;$("stockSettingItem").onchange=syncStockSettings;$("saveStockIn").onclick=()=>saveStockMovement("in");$("saveStockUse").onclick=()=>saveStockMovement("use");$("saveStockSettings").onclick=saveStockItemSettings;$("recipeProduct").onchange=()=>{syncRecipeSizeOptions();renderRecipeRows()};$("recipeSize").onchange=renderRecipeRows;$("recipeIngredient").onchange=syncRecipeUnit;$("saveRecipe").onclick=saveRecipe;$("stockSearch").oninput=renderStockTable;$("loadStockHistory").onclick=filterStockHistory;$("addCategory").onclick=addCategory;$("search").oninput=renderItems;$("type").onchange=()=>{cart.forEach(x=>{if(x.priceEditable&&!x.manualPrice){let next=$("type").value==="dine_in"?x.dineInPrice:x.takeawayPrice;x.price=Number(next)||0;x.defaultPrice=x.price}});renderItems();renderCart()};$("checkout").onclick=checkout;$("cancelOrderEdit").onclick=cancelOrderEdit;$("saveprice").onclick=savePrice;$("deleteProduct").onclick=deleteProductPermanently;$("addProduct").onclick=addProduct;$("loadPastSummary").onclick=loadPastSummary;$("product").onchange=syncMenuEditor;$("newProductCategory").onchange=syncNewProductPriceFields;$("editProductCategory").onchange=()=>{
   let categoryName=cats.find(c=>String(c.id)===String($("editProductCategory").value))?.name||"";
   let drink=isDrinkCategoryName(categoryName),portion=isPortionCategoryName(categoryName);
   $("standardEditPrice").classList.toggle("hidden",drink);
@@ -665,7 +755,7 @@ $("signin").onclick=signIn;$("saveExpense").onclick=saveDailyExpense;$("expenseD
   $("mediumPrice").previousElementSibling.classList.toggle("hidden",!portion);
   $("price").previousElementSibling.textContent="PRICE (LKR)";
 };$("newProductCategory").onchange=syncNewProductPriceFields;$("uploadPhoto").onclick=uploadProductPhoto;$("removePhoto").onclick=removeProductPhoto;$("logout").onclick=async()=>{await db.auth.signOut();location.reload()};
-document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=async()=>{["billing","orders","reports","menu","stock","beverages","dailyExpenses"].forEach(t=>$(t).classList.toggle("hidden",t!==b.dataset.tab));document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));if(b.dataset.tab==="beverages"&&staff?.role==="owner")await loadBeverageStock();if(b.dataset.tab==="dailyExpenses"&&staff?.role==="owner")await loadDailyExpenses()});
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=async()=>{["billing","orders","reports","menu","stock","beverages","dailyExpenses"].forEach(t=>$(t).classList.toggle("hidden",t!==b.dataset.tab));document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));if(b.dataset.tab==="beverages"&&staff?.role==="owner")await loadBeverageStock();if(b.dataset.tab==="stock"&&staff?.role==="owner")await loadKitchenStock();if(b.dataset.tab==="menu"&&staff?.role==="owner"){await loadKitchenStock();await loadRecipeManager()}if(b.dataset.tab==="dailyExpenses"&&staff?.role==="owner")await loadDailyExpenses()});
 if(!configured)$("setup").textContent="Before using: paste your Supabase publishable key into SUPABASE_PUBLISHABLE_KEY in this file.";else $("setup").classList.add("hidden");
 if(db){db.auth.getSession().then(({data})=>{if(data.session){user=data.session.user;startApp()}});db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT")location.reload()})}
 </script></body></html>
