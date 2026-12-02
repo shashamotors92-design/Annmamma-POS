@@ -561,17 +561,29 @@ async function startAddToOrder(o,btn){
   if(cart.length&&!confirm("Current new order items will be cleared before editing the selected bill. Continue?"))return;
   btn.disabled=true;let old=btn.textContent;btn.textContent="Loading...";
   try{
-    const {data:check,error}=await db.from("orders").select("id,order_no,subtotal,total,amount_paid,order_type,status,created_at,table_label").eq("id",o.id).single();
+    const {data:check,error}=await db.from("orders").select("id,order_no,subtotal,total,amount_paid,payment_method,order_type,status,created_at,table_label").eq("id",o.id).single();
     if(error)throw error;
     if(check.status!=="completed")throw new Error("Only completed bills can be updated.");
-    editingOrder=check;cart=[];$ ("type").value=check.order_type||"takeaway";$ ("table").value=check.table_label||"";$ ("paid").value="";$ ("paid").placeholder="Additional amount received";
-    $("currentOrderHeading").textContent="Add Items to Existing Bill";
-    $("editOrderNotice").classList.remove("hidden");$("editOrderNotice").textContent="Editing bill "+check.order_no+". Add only the new items requested. Existing items will remain on the bill.";
-    $("cancelOrderEdit").classList.remove("hidden");$("checkout").textContent="Update Bill & Print";
+    const {data:existing,error:itemsError}=await db.from("order_items").select("id,product_id,item_name,quantity,unit_price,line_total").eq("order_id",check.id);
+    if(itemsError)throw itemsError;
+    if(!existing?.length)throw new Error("No items were found on this bill, so it cannot be edited.");
+    editingOrder=check;cart=[];
+    for(const row of existing){
+      const rawName=String(row.item_name||"");
+      const portionMatch=rawName.match(/\s+\((Medium|Large)\)$/i);
+      const portionSize=portionMatch?portionMatch[1][0].toUpperCase()+portionMatch[1].slice(1).toLowerCase():null;
+      const name=portionMatch?rawName.replace(/\s+\((Medium|Large)\)$/i,""):rawName;
+      const product=products.find(p=>String(p.id)===String(row.product_id))||products.find(p=>p.name===name);
+      cart.push({id:row.product_id||product?.id||("legacy-"+row.id),dbItemId:row.id,name,portionSize,price:Number(row.unit_price)||0,qty:Number(row.quantity)||1,priceEditable:!!(product&&isDrinkProduct(product)),manualPrice:false,defaultPrice:Number(row.unit_price)||0});
+    }
+    $("type").value=check.order_type||"takeaway";$("table").value=check.table_label||"";$("payment").value=check.payment_method||"cash";$("paid").value="0";$("paid").placeholder="Additional amount received (LKR)";
+    $("currentOrderHeading").textContent="Edit Existing Bill";
+    $("editOrderNotice").classList.remove("hidden");$("editOrderNotice").textContent="Editing bill "+check.order_no+". Change quantities, remove items, adjust beverage prices or add new items. The bill number will stay the same.";
+    $("cancelOrderEdit").classList.remove("hidden");$("cancelOrderEdit").textContent="Cancel Edit";$("checkout").textContent="Save Bill Changes & Print";
     renderCart();document.querySelector('[data-tab="billing"]').click();
   }catch(e){alert("Could not open bill for editing: "+e.message)}finally{btn.disabled=false;btn.textContent=old}
 }
-function cancelOrderEdit(){editingOrder=null;cart=[];$("paid").value="";$("paid").placeholder="Amount received";$("table").value="";$("currentOrderHeading").textContent="Current Order";$("editOrderNotice").classList.add("hidden");$("cancelOrderEdit").classList.add("hidden");$("checkout").textContent="Complete Sale & Print";renderCart()}
+function cancelOrderEdit(){editingOrder=null;cart=[];$("paid").value="";$("paid").placeholder="Amount received";$("table").value="";$("currentOrderHeading").textContent="Current Order";$("editOrderNotice").classList.add("hidden");$("cancelOrderEdit").classList.add("hidden");$("cancelOrderEdit").textContent="Cancel Add Items";$("checkout").textContent="Complete Sale & Print";renderCart()}
 
 async function recordAutoBeverageUsage(items,orderNo){
   const drinkLines=items.filter(x=>isDrinkProduct(products.find(p=>p.id===x.id)));
@@ -634,24 +646,33 @@ async function checkout(){
   let seenCartKeys=new Set();for(const item of cart){let key=item.id+"::"+(isDrinkProduct(products.find(p=>p.id===item.id))?"drink":(item.portionSize||""));if(seenCartKeys.has(key)){alert("Duplicate item detected: "+item.name+". Remove the duplicate line and use the + button to change quantity.");return}seenCartKeys.add(key)}
   if(cart.some(x=>!Number.isFinite(Number(x.price))||Number(x.price)<=0)){alert("Enter a valid sale price for every Drinks & Beverages item before completing the sale.");return}
   let subtotal=cart.reduce((s,x)=>s+x.price*x.qty,0),serviceCharge=$("type").value==="dine_in"?subtotal*0.10:0,total=subtotal+serviceCharge,paid=Number($("paid").value||0);
-  if(paid<total){alert(editingOrder?"Additional amount paid must cover the added items and their service charge.":"Amount paid must cover the total including service charge.");return}
+  if(!Number.isFinite(paid)||paid<0){alert("Enter a valid additional payment amount.");return}
+  if(!editingOrder&&paid<total){alert("Amount paid must cover the total including service charge.");return}
+  if(editingOrder&&Number(editingOrder.amount_paid||0)+paid<total){alert("The revised bill total is higher than the amount already paid. Enter at least LKR "+money(total-Number(editingOrder.amount_paid||0))+" as the additional amount received.");return}
   $("checkout").disabled=true;
   try{
     let receiptItems,receiptNo,receiptSubtotal,receiptService,receiptTotal,receiptPaid,receiptDate,receiptTable,beverageStockWarning="";
     if(editingOrder){
       const {data:current,error:fetchError}=await db.from("orders").select("id,order_no,subtotal,total,amount_paid,order_type,status,created_at,table_label").eq("id",editingOrder.id).single();
       if(fetchError)throw fetchError;if(current.status!=="completed")throw new Error("This bill is no longer marked completed. Refresh Orders and try again.");
-      if(current.order_type!==$("type").value)throw new Error("Order type cannot be changed while adding items to an existing bill.");
-      const rows=cart.map(x=>({order_id:current.id,product_id:x.id,item_name:x.name+(x.portionSize?" ("+x.portionSize+")":""),quantity:x.qty,unit_price:x.price,line_total:x.price*x.qty}));
-      const {data:inserted,error:insertError}=await db.from("order_items").insert(rows).select("id");if(insertError)throw insertError;
-      const newSubtotal=Number(current.subtotal||0)+subtotal,newTotal=Number(current.total||0)+total,newPaid=Number(current.amount_paid||0)+paid;
-      const {error:updateError}=await db.from("orders").update({subtotal:newSubtotal,total:newTotal,amount_paid:newPaid,table_label:$("table").value.trim()||current.table_label||null}).eq("id",current.id);
-      if(updateError){if(inserted?.length)await db.from("order_items").delete().in("id",inserted.map(x=>x.id));throw updateError;}
-      beverageStockWarning=await recordAutoBeverageUsage(cart,current.order_no);
-       const kitchenWarning=await recordAutoKitchenUsage(cart,current.order_no);if(kitchenWarning)beverageStockWarning+=(beverageStockWarning?"\n":"")+kitchenWarning;
-      const {data:allItems,error:itemsError}=await db.from("order_items").select("item_name,quantity,unit_price,line_total").eq("order_id",current.id);if(itemsError)throw itemsError;
-      receiptItems=(allItems||[]).map(x=>({name:x.item_name,qty:Number(x.quantity),price:Number(x.unit_price)}));
-      receiptNo=current.order_no;receiptSubtotal=newSubtotal;receiptService=current.order_type==="dine_in"?newTotal-newSubtotal:0;receiptTotal=newTotal;receiptPaid=newPaid;receiptDate=current.created_at;receiptTable=$("table").value.trim()||current.table_label||"";
+      if(current.order_type!==$("type").value)throw new Error("Order type cannot be changed while editing an existing bill.");
+      const {data:oldRows,error:oldRowsError}=await db.from("order_items").select("id,product_id,item_name,quantity,unit_price,line_total").eq("order_id",current.id);if(oldRowsError)throw oldRowsError;
+      const retainedIds=new Set(cart.map(x=>x.dbItemId).filter(Boolean));
+      const removedIds=(oldRows||[]).filter(x=>!retainedIds.has(x.id)).map(x=>x.id);
+      if(removedIds.length){const {error}=await db.from("order_items").delete().in("id",removedIds);if(error)throw error;}
+      const newRows=cart.filter(x=>!x.dbItemId).map(x=>({order_id:current.id,product_id:String(x.id).startsWith("legacy-")?null:x.id,item_name:x.name+(x.portionSize?" ("+x.portionSize+")":""),quantity:x.qty,unit_price:x.price,line_total:x.price*x.qty}));
+      for(const x of cart.filter(x=>x.dbItemId)){
+        const {error}=await db.from("order_items").update({quantity:x.qty,unit_price:x.price,line_total:x.price*x.qty,item_name:x.name+(x.portionSize?" ("+x.portionSize+")":"")}).eq("id",x.dbItemId);
+        if(error)throw error;
+      }
+      if(newRows.length){const {error}=await db.from("order_items").insert(newRows);if(error)throw error;}
+      const newPaid=Number(current.amount_paid||0)+paid;
+      const {error:updateError}=await db.from("orders").update({subtotal,total,amount_paid:newPaid,payment_method:$("payment").value,table_label:$("table").value.trim()||current.table_label||null}).eq("id",current.id);
+      if(updateError)throw updateError;
+      const addedForStock=cart.filter(x=>!x.dbItemId);
+      if(addedForStock.length){beverageStockWarning=await recordAutoBeverageUsage(addedForStock,current.order_no);const kitchenWarning=await recordAutoKitchenUsage(addedForStock,current.order_no);if(kitchenWarning)beverageStockWarning+=(beverageStockWarning?"\n":"")+kitchenWarning;}
+      receiptItems=cart.map(x=>({name:x.name+(x.portionSize?" ("+x.portionSize+")":""),qty:Number(x.qty),price:Number(x.price)}));
+      receiptNo=current.order_no;receiptSubtotal=subtotal;receiptService=serviceCharge;receiptTotal=total;receiptPaid=newPaid;receiptDate=current.created_at;receiptTable=$("table").value.trim()||current.table_label||"";
     }else{
       let no="AM-"+Date.now().toString().slice(-8);let {data:o,error}=await db.from("orders").insert({order_no:no,created_by:user.id,order_type:$("type").value,table_label:$("table").value.trim()||null,subtotal,discount:0,total,payment_method:$("payment").value,amount_paid:paid,status:"completed"}).select().single();if(error)throw error;
       let rows=cart.map(x=>({order_id:o.id,product_id:x.id,item_name:x.name+(x.portionSize?" ("+x.portionSize+")":""),quantity:x.qty,unit_price:x.price,line_total:x.price*x.qty}));let {error:e}=await db.from("order_items").insert(rows);if(e)throw e;
@@ -683,13 +704,15 @@ function makeReceipt(no,subtotal,serviceCharge,total,paid,items,receiptDate,tabl
   let totalLine=(a,b,cls="")=>{let d=document.createElement("div");d.className="rline receipt-total-line "+cls;let x=document.createElement("span"),y=document.createElement("span");x.textContent=a;y.textContent=b;d.append(x,y);r.append(d)};
   totalLine("Subtotal",money(subtotal));if(Number(serviceCharge)>0)totalLine("Service Charge (10%)",money(serviceCharge));totalLine("Total",money(total),"receipt-grand-total");
   r.append(document.createElement("hr"));let footer=document.createElement("div");footer.className="receipt-footer";footer.innerHTML="<div class='receipt-thanks'>Thank You!</div><div>Come Again!</div><div class='receipt-heart'>♥</div>";r.append(footer);
-  // Kitchen ticket is appended to the same 80mm print job: one printer, one print action.
-  let kt=document.createElement("section");kt.className="kitchen-ticket";
-  let ktTitle=document.createElement("div");ktTitle.className="kitchen-title";ktTitle.textContent="KITCHEN ORDER";kt.append(ktTitle);
-  let meta=(label,value)=>{let d=document.createElement("div");d.className="kitchen-meta";d.textContent=label+": "+(value||"-");kt.append(d)};
-  meta("Order",no);meta("Type",String(orderType||"-").replaceAll("_"," ").toUpperCase());if(tableLabel)meta("Table",tableLabel);meta("Time",new Date(receiptDate).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));
-  items.forEach(item=>{let line=document.createElement("div");line.className="kitchen-item";let nm=document.createElement("span");nm.textContent=item.name;let qty=document.createElement("span");qty.className="kitchen-qty";qty.textContent="x "+item.qty;line.append(nm,qty);kt.append(line)});
-  let end=document.createElement("div");end.className="kitchen-end";end.textContent="PLEASE PREPARE";kt.append(end);r.append(kt);
+  // Kitchen ticket prints only for Takeaway and Delivery. Dine-in gets customer bill only.
+  if(["takeaway","delivery"].includes(String(orderType||"").toLowerCase())){
+    let kt=document.createElement("section");kt.className="kitchen-ticket";
+    let ktTitle=document.createElement("div");ktTitle.className="kitchen-title";ktTitle.textContent="KITCHEN ORDER";kt.append(ktTitle);
+    let meta=(label,value)=>{let d=document.createElement("div");d.className="kitchen-meta";d.textContent=label+": "+(value||"-");kt.append(d)};
+    meta("Order",no);meta("Type",String(orderType||"-").replaceAll("_"," ").toUpperCase());if(tableLabel)meta("Table",tableLabel);meta("Time",new Date(receiptDate).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));
+    items.forEach(item=>{let line=document.createElement("div");line.className="kitchen-item";let nm=document.createElement("span");nm.textContent=item.name;let qty=document.createElement("span");qty.className="kitchen-qty";qty.textContent="x "+item.qty;line.append(nm,qty);kt.append(line)});
+    let end=document.createElement("div");end.className="kitchen-end";end.textContent="PLEASE PREPARE";kt.append(end);r.append(kt);
+  }
 }
 async function reprintOrder(o,btn){
   btn.disabled=true;let previous=btn.textContent;btn.textContent="Loading...";
