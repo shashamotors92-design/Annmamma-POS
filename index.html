@@ -169,7 +169,7 @@
 <div id="rewardsMemberCard" class="hidden" style="padding:10px;border:1px solid var(--line);border-radius:10px;background:white;margin:8px 0"><strong id="rewardsMemberName"></strong><div class="tiny muted" id="rewardsMemberMeta"></div><div style="font-weight:800;margin:6px 0" id="rewardsStampCount">0 / 6 stamps</div><div id="rewardsQr" style="margin:8px auto;width:100px"></div><div class="tiny muted" id="rewardsHistory"></div><button id="rewardsClear" class="secondary" type="button" style="margin-top:8px">Remove from this order</button></div>
 <div class="grid2"><input id="rewardsNewName" placeholder="New member name"><input id="rewardsNewMobile" type="tel" placeholder="Mobile number"></div><button id="rewardsRegister" type="button" class="orange">Register New Member</button>
 <p id="rewardsMsg" class="tiny muted" style="margin-bottom:0"></p>
-</div><div id="cart"></div><p>Subtotal: <strong id="subtotal" class="total">LKR 0.00</strong></p><p id="serviceRow" class="muted">Service Charge (10%): <strong id="serviceCharge">LKR 0.00</strong></p><p>Total Bill: <strong id="total" class="total">LKR 0.00</strong></p><label>PAYMENT METHOD</label><select id="payment"><option value="cash">Cash</option><option value="card">Card</option><option value="bank_transfer">Bank transfer</option></select><label>AMOUNT PAID (LKR)</label><input id="paid" type="number" min="0" step=".01" placeholder="Amount received"><button id="sendKitchen" class="secondary" type="button" style="width:100%;margin-bottom:8px">Send Order to Kitchen (Dine In)</button><button id="checkout" class="orange" style="width:100%">Complete Sale & Print</button><p class="tiny muted">Saved to the shared cloud database. Printing opens your device print dialog.</p></div></div></section>
+</div><div id="cart"></div><p>Subtotal: <strong id="subtotal" class="total">LKR 0.00</strong></p><p id="serviceRow" class="muted">Service Charge (10%): <strong id="serviceCharge">LKR 0.00</strong></p><p>Total Bill: <strong id="total" class="total">LKR 0.00</strong></p><label>PAYMENT METHOD</label><select id="payment"><option value="cash">Cash</option><option value="card">Card</option><option value="bank_transfer">Bank transfer</option></select><label>AMOUNT PAID (LKR)</label><input id="paid" type="number" min="0" step=".01" placeholder="Amount received"><button id="savePending" class="secondary" type="button" style="width:100%;margin-bottom:8px">Save Bill (Pending / No Kitchen)</button><button id="sendKitchen" class="secondary" type="button" style="width:100%;margin-bottom:8px">Send Order to Kitchen (Dine In)</button><button id="checkout" class="orange" style="width:100%">Complete Sale & Print</button><p class="tiny muted">Saved to the shared cloud database. Printing opens your device print dialog.</p></div></div></section>
 <section id="orders" class="hidden panel"><h2>Recent Orders</h2><div style="overflow:auto"><table><thead><tr><th>Order</th><th>Date</th><th>Total</th><th>Type / Status</th><th>Actions</th></tr></thead><tbody id="orderrows"></tbody></table></div></section>
 <section id="reports" class="hidden panel"><h2>Sales Summary</h2><div class="grid2"><div class="stat">Today's orders<b id="count">0</b></div><div class="stat">Today's sales<b id="sales">LKR 0.00</b></div></div><hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><h2>Past Sales Summary</h2><p class="tiny muted">View completed sales for any date range.</p><div class="grid2"><div><label>FROM DATE</label><input id="pastFrom" type="date"></div><div><label>TO DATE</label><input id="pastTo" type="date"></div></div><button id="loadPastSummary" class="orange" style="margin:10px 0">View Past Summary</button><p id="pastMsg" class="tiny muted"></p><div class="grid2"><div class="stat">Total Orders<b id="pastOrderCount">0</b></div><div class="stat">Total Sales<b id="pastSalesTotal">LKR 0.00</b></div></div><h3 style="margin-top:18px">Items Sold</h3><div style="overflow:auto"><table><thead><tr><th>Item</th><th>Qty</th><th>Sales</th></tr></thead><tbody id="pastItemRows"></tbody></table></div><h3 style="margin-top:18px">Past Orders</h3><div style="overflow:auto"><table><thead><tr><th>Order</th><th>Date</th><th>Total</th><th>Type</th></tr></thead><tbody id="pastOrderRows"></tbody></table></div></section>
 <section id="stock" class="hidden">
@@ -564,7 +564,7 @@ $("chooseMedium").onclick=()=>{if(!pendingPortionProduct)return;let p=pendingPor
 $("chooseLarge").onclick=()=>{if(!pendingPortionProduct)return;let p=pendingPortionProduct;addProductToCart(p,"Large",Number(p.price));closePortionModal()};
 $("cancelPortion").onclick=closePortionModal;
 function renderCart(){$("cart").innerHTML="";cart.forEach((x,i)=>{let d=document.createElement("div");d.className="cart-row";let name=document.createElement("span");if(x.priceEditable){let title=document.createElement("div");title.textContent=x.name;let wrap=document.createElement("div");wrap.className="cart-price-wrap";let label=document.createElement("span");label.className="cart-price-label";label.textContent="Sale price (LKR)";let input=document.createElement("input");input.className="cart-price-edit";input.type="number";input.min="0.01";input.step="0.01";input.value=x.price?String(x.price):"";input.placeholder="Enter price";input.setAttribute("aria-label","Sale price for "+x.name);input.onchange=()=>{let v=Number(input.value);if(!Number.isFinite(v)||v<=0){alert("Enter a valid sale price for "+x.name);input.value=x.price?String(x.price):"";return}x.price=v;x.manualPrice=true;renderCart()};wrap.append(label,input);name.append(title,wrap)}else{name.textContent=x.name+(x.portionSize?" · "+x.portionSize:"")+" · "+money(x.price)}let controls=document.createElement("div");controls.className="qty";[["−",-1],[""+x.qty,0],["+",1],["×",-99]].forEach(([t,n])=>{let b=document.createElement("button");b.textContent=t;b.className=n===0?"secondary":"";b.onclick=()=>{if(n===-99)cart.splice(i,1);else if(n!==0){x.qty+=n;if(x.qty<1)cart.splice(i,1)}renderCart()};controls.append(b)});d.append(name,controls);$("cart").append(d)});let subtotal=cart.reduce((s,x)=>s+x.price*x.qty,0);let serviceCharge=$("type").value==="dine_in"?subtotal*0.10:0;$("subtotal").textContent=money(subtotal);$("serviceCharge").textContent=money(serviceCharge);$("serviceRow").classList.toggle("hidden",$("type").value!=="dine_in");$("total").textContent=money(subtotal+serviceCharge)}
-function renderOrders(){$("orderrows").innerHTML="";orders.forEach(o=>{let tr=document.createElement("tr");[o.order_no,new Date(o.created_at).toLocaleString(),money(o.total),String(o.order_type||"").replaceAll("_"," ").toUpperCase()+" · "+String(o.status||"").toUpperCase()].forEach(v=>{let td=document.createElement("td");td.textContent=v;tr.append(td)});let td=document.createElement("td");let editBtn=document.createElement("button");editBtn.textContent=o.status==="pending"?"Open / Add Items":"Add Items / Edit Bill";editBtn.className="orange";editBtn.style.marginBottom="6px";editBtn.onclick=()=>startAddToOrder(o,editBtn);td.append(editBtn);if(o.status==="completed"){let btn=document.createElement("button");btn.textContent="Reprint Receipt";btn.className="secondary";btn.onclick=()=>reprintOrder(o,btn);td.append(btn)}tr.append(td);$("orderrows").append(tr)})}
+function renderOrders(){$("orderrows").innerHTML="";orders.forEach(o=>{let tr=document.createElement("tr");[o.order_no,new Date(o.created_at).toLocaleString(),money(o.total),String(o.order_type||"").replaceAll("_"," ").toUpperCase()+" · "+String(o.status||"").toUpperCase()].forEach(v=>{let td=document.createElement("td");td.textContent=v;tr.append(td)});let td=document.createElement("td");let editBtn=document.createElement("button");editBtn.textContent=o.status==="pending"?"Open / Add Items / Complete":"Add Items / Edit Bill";editBtn.className="orange";editBtn.style.marginBottom="6px";editBtn.onclick=()=>startAddToOrder(o,editBtn);td.append(editBtn);if(o.status==="completed"){let btn=document.createElement("button");btn.textContent="Reprint Receipt";btn.className="secondary";btn.onclick=()=>reprintOrder(o,btn);td.append(btn)}tr.append(td);$("orderrows").append(tr)})}
 async function startAddToOrder(o,btn){
   if(cart.length&&!confirm("Current new order items will be cleared before editing the selected bill. Continue?"))return;
   btn.disabled=true;let old=btn.textContent;btn.textContent="Loading...";
@@ -587,11 +587,11 @@ async function startAddToOrder(o,btn){
     $("type").value=check.order_type||"takeaway";$("table").value=check.table_label||"";$("payment").value=check.payment_method||"cash";$("paid").value="0";$("paid").placeholder="Additional amount received (LKR)";
     $("currentOrderHeading").textContent=check.status==="pending"?"Complete Dine-in Bill":"Edit Existing Bill";
     $("editOrderNotice").classList.remove("hidden");$("editOrderNotice").textContent="Editing bill "+check.order_no+". Change quantities, remove items, adjust beverage prices or add new items. The bill number will stay the same.";
-    $("cancelOrderEdit").classList.remove("hidden");$("cancelOrderEdit").textContent="Cancel Edit";$("sendKitchen").classList.add("hidden");$("sendAddedKitchen").classList.toggle("hidden",check.status!=="pending");$("checkout").textContent=check.status==="pending"?"Complete Bill & Print":"Save Bill Changes & Print";
+    $("cancelOrderEdit").classList.remove("hidden");$("cancelOrderEdit").textContent="Cancel Edit";$("sendKitchen").classList.add("hidden");$("savePending").classList.toggle("hidden",check.status!=="pending");$("sendAddedKitchen").classList.toggle("hidden",!(check.status==="pending"&&check.order_type==="dine_in"));$("checkout").textContent=check.status==="pending"?"Complete Bill & Print":"Save Bill Changes & Print";
     renderCart();document.querySelector('[data-tab="billing"]').click();
   }catch(e){alert("Could not open bill for editing: "+e.message)}finally{btn.disabled=false;btn.textContent=old}
 }
-function cancelOrderEdit(){editingOrder=null;$("sendKitchen").classList.remove("hidden");$("sendAddedKitchen").classList.add("hidden");cart=[];$("paid").value="";$("paid").placeholder="Amount received";$("table").value="";$("currentOrderHeading").textContent="Current Order";$("editOrderNotice").classList.add("hidden");$("cancelOrderEdit").classList.add("hidden");$("cancelOrderEdit").textContent="Cancel Add Items";$("checkout").textContent="Complete Sale & Print";renderCart()}
+function cancelOrderEdit(){editingOrder=null;$("sendKitchen").classList.toggle("hidden",$("type").value!=="dine_in");$("savePending").classList.remove("hidden");$("sendAddedKitchen").classList.add("hidden");cart=[];$("paid").value="";$("paid").placeholder="Amount received";$("table").value="";$("currentOrderHeading").textContent="Current Order";$("editOrderNotice").classList.add("hidden");$("cancelOrderEdit").classList.add("hidden");$("cancelOrderEdit").textContent="Cancel Add Items";$("checkout").textContent="Complete Sale & Print";renderCart()}
 
 async function recordAutoBeverageUsage(items,orderNo){
   const drinkLines=items.filter(x=>isDrinkProduct(products.find(p=>p.id===x.id)));
@@ -684,6 +684,89 @@ async function printKitchenOnly(no,orderType,tableLabel,items,createdAt=new Date
   items.forEach(item=>{const line=document.createElement("div");line.className="kitchen-item";const nm=document.createElement("span");nm.textContent=item.name;const qty=document.createElement("span");qty.className="kitchen-qty";qty.textContent="x "+item.qty;line.append(nm,qty);r.append(line)});
   const end=document.createElement("div");end.className="kitchen-end";end.textContent="PLEASE PREPARE";r.append(end);await printReceipt();r.classList.add("hidden");r.innerHTML="";
 }
+
+async function savePendingBill(){
+  if(!cart.length){alert("Add items before saving the bill.");return}
+  const keys=new Set();
+  for(const item of cart){
+    const key=item.id+"::"+(isDrinkProduct(products.find(p=>p.id===item.id))?"drink":(item.portionSize||""));
+    if(keys.has(key)){alert("Duplicate item detected: "+item.name+". Remove the duplicate line and use the + button to change quantity.");return}
+    keys.add(key);
+  }
+  if(cart.some(x=>!Number.isFinite(Number(x.price))||Number(x.price)<=0)){
+    alert("Enter a valid sale price for every Drinks & Beverages item before saving.");return;
+  }
+  const btn=$("savePending");btn.disabled=true;const old=btn.textContent;btn.textContent="Saving Pending Bill...";
+  try{
+    const subtotal=cart.reduce((sum,x)=>sum+Number(x.price)*Number(x.qty),0);
+    const serviceCharge=$("type").value==="dine_in"?subtotal*0.10:0;
+    const total=subtotal+serviceCharge;
+    if(editingOrder){
+      const {data:current,error:fetchError}=await db.from("orders")
+        .select("id,order_no,amount_paid,order_type,status,table_label")
+        .eq("id",editingOrder.id).single();
+      if(fetchError)throw fetchError;
+      if(current.status!=="pending")throw new Error("Only a Pending bill can be saved without completing payment.");
+      if(current.order_type!==$("type").value)throw new Error("Order type cannot be changed while editing an existing bill.");
+      const {data:oldRows,error:oldError}=await db.from("order_items")
+        .select("id").eq("order_id",current.id);
+      if(oldError)throw oldError;
+      const retainedIds=new Set(cart.map(x=>x.dbItemId).filter(Boolean));
+      const removedIds=(oldRows||[]).filter(x=>!retainedIds.has(x.id)).map(x=>x.id);
+      if(removedIds.length){
+        const {error}=await db.from("order_items").delete().in("id",removedIds);
+        if(error)throw error;
+      }
+      for(const x of cart.filter(x=>x.dbItemId)){
+        const {error}=await db.from("order_items").update({
+          quantity:x.qty,unit_price:x.price,line_total:x.price*x.qty,
+          item_name:x.name+(x.portionSize?" ("+x.portionSize+")":"")
+        }).eq("id",x.dbItemId);
+        if(error)throw error;
+      }
+      const newRows=cart.filter(x=>!x.dbItemId).map(x=>({
+        order_id:current.id,product_id:String(x.id).startsWith("legacy-")?null:x.id,
+        item_name:x.name+(x.portionSize?" ("+x.portionSize+")":""),
+        quantity:x.qty,unit_price:x.price,line_total:x.price*x.qty
+      }));
+      if(newRows.length){const {error}=await db.from("order_items").insert(newRows);if(error)throw error;}
+      const {error:updateError}=await db.from("orders").update({
+        subtotal,total,amount_paid:Number(current.amount_paid||0),
+        payment_method:$("payment").value,
+        table_label:$("table").value.trim()||current.table_label||null,
+        status:"pending"
+      }).eq("id",current.id);
+      if(updateError)throw updateError;
+      const orderNo=current.order_no;
+      editingOrder=null;cart=[];$("paid").value="";$("paid").placeholder="Amount received";
+      $("table").value="";$("currentOrderHeading").textContent="Current Order";
+      $("editOrderNotice").classList.add("hidden");$("cancelOrderEdit").classList.add("hidden");
+      $("savePending").classList.remove("hidden");$("sendKitchen").classList.toggle("hidden",$("type").value!=="dine_in");
+      $("sendAddedKitchen").classList.add("hidden");$("checkout").textContent="Complete Sale & Print";
+      renderCart();await load();
+      alert("Pending bill "+orderNo+" was updated and saved. No kitchen ticket or customer receipt was printed.");
+    }else{
+      const no="AM-"+Date.now().toString().slice(-8);
+      const {data:o,error}=await db.from("orders").insert({
+        order_no:no,created_by:user.id,order_type:$("type").value,
+        table_label:$("table").value.trim()||null,subtotal,discount:0,total,
+        payment_method:$("payment").value,amount_paid:0,status:"pending"
+      }).select().single();
+      if(error)throw error;
+      const rows=cart.map(x=>({
+        order_id:o.id,product_id:String(x.id).startsWith("legacy-")?null:x.id,
+        item_name:x.name+(x.portionSize?" ("+x.portionSize+")":""),
+        quantity:x.qty,unit_price:x.price,line_total:x.price*x.qty
+      }));
+      const {error:itemError}=await db.from("order_items").insert(rows);
+      if(itemError)throw itemError;
+      cart=[];$("paid").value="";$("table").value="";renderCart();await load();
+      alert("Bill "+no+" saved as Pending / Not Billed. No kitchen ticket or customer receipt was printed. Reopen it from Orders when ready.");
+    }
+  }catch(e){alert("Could not save pending bill: "+e.message)}
+  finally{btn.disabled=false;btn.textContent=old}
+}
+
 async function sendDineInToKitchen(){
   if(editingOrder){alert("Please finish or cancel the current bill edit before sending a new table order.");return}
   if($("type").value!=="dine_in"){alert("This separate Kitchen Order button is for Dine In orders. Takeaway and Delivery continue using Complete Sale & Print.");return}
@@ -731,8 +814,8 @@ async function checkout(){
       const {error:updateError}=await db.from("orders").update({subtotal,total,amount_paid:newPaid,payment_method:$("payment").value,table_label:$("table").value.trim()||current.table_label||null,status:"completed"}).eq("id",current.id);
       if(updateError)throw updateError;
       if(current.status==="pending"&&selectedRewardsMember){try{const stampResult=await awardRewardsStamp(selectedRewardsMember,current.id);rewardsNotice=stampResult?.awarded?"Rewards: 1 stamp added. Total stamps: "+stampResult.total_stamps:"Rewards: This member has already received today's stamp.";}catch(re){rewardsNotice="Rewards stamp could not be added: "+re.message;}}
-      const addedForStock=cart.filter(x=>!x.dbItemId);
-      if(addedForStock.length){beverageStockWarning=await recordAutoBeverageUsage(addedForStock,current.order_no);const kitchenWarning=await recordAutoKitchenUsage(addedForStock,current.order_no);if(kitchenWarning)beverageStockWarning+=(beverageStockWarning?"\n":"")+kitchenWarning;}
+      const itemsForStock=current.status==="pending"?cart:cart.filter(x=>!x.dbItemId);
+      if(itemsForStock.length){beverageStockWarning=await recordAutoBeverageUsage(itemsForStock,current.order_no);const kitchenWarning=await recordAutoKitchenUsage(itemsForStock,current.order_no);if(kitchenWarning)beverageStockWarning+=(beverageStockWarning?"\n":"")+kitchenWarning;}
       receiptItems=cart.map(x=>({name:x.name+(x.portionSize?" ("+x.portionSize+")":""),qty:Number(x.qty),price:Number(x.price)}));
       receiptNo=current.order_no;receiptSubtotal=subtotal;receiptService=serviceCharge;receiptTotal=total;receiptPaid=newPaid;receiptDate=current.created_at;receiptTable=$("table").value.trim()||current.table_label||"";
     }else{
@@ -898,7 +981,7 @@ async function deleteProductPermanently(){
 async function savePrice(){if(staff?.role!=="owner"){alert("Owner access only.");return}let id=$("product").value,p=products.find(x=>x.id===id),name=$("editProductName").value.trim(),categoryId=$("editProductCategory").value;if(!id||!p){$("menumsg").textContent="Select a menu item.";return}if(!name){$("menumsg").textContent="Enter the item name.";return}if(!categoryId){$("menumsg").textContent="Select a category.";return}let isDrink=isDrinkCategoryName(cats.find(c=>c.id===categoryId)?.name),payload={name,category_id:categoryId};if(isDrink){let a=$("editDrinkDinePrice").value,b=$("editDrinkTakePrice").value,d=a===""?null:Number(a),t=b===""?null:Number(b);if((a!==""&&(!Number.isFinite(d)||d<=0))||(b!==""&&(!Number.isFinite(t)||t<=0))){$("menumsg").textContent="Enter valid Dine In and Takeaway prices.";return}payload={...payload,price:null,medium_price:null,dine_in_price:d,takeaway_price:t}}else{let v=$("price").value,n=Number(v),mText=$("mediumPrice").value,m=mText===""?null:Number(mText);if(v===""||!Number.isFinite(n)||n<=0){$("menumsg").textContent="Enter a valid price.";return}if(mText!==""&&(!Number.isFinite(m)||m<=0)){$("menumsg").textContent="Enter a valid Medium price or leave it blank.";return}payload={...payload,price:n,medium_price:isPortionCategoryName(cats.find(c=>c.id===categoryId)?.name)?m:null,dine_in_price:null,takeaway_price:null}}$("saveprice").disabled=true;$("menumsg").textContent="Saving menu item changes...";try{let {error}=await db.from("products").update(payload).eq("id",id);if(error)throw error;$("menumsg").textContent="Menu item details updated successfully.";await load();$("product").value=id;syncMenuEditor()}catch(e){$("menumsg").textContent="Could not update menu item: "+e.message}finally{$("saveprice").disabled=false}}
 $("openLogin").onclick=()=>{$("home").classList.add("hidden");$("login").classList.remove("hidden");};
 $("contactButton").onclick=()=>{$("homeContact").classList.toggle("hidden");};
-$("signin").onclick=signIn;$("rewardsFind").onclick=lookupRewardsMember;$("rewardsRegister").onclick=registerRewardsMember;$("rewardsClear").onclick=clearRewardsMember;$("addKitchenItem").onclick=addKitchenStockItem;$("saveExpense").onclick=saveDailyExpense;$("expenseDate").onchange=loadDailyExpenses;$("printDailyExpense").onclick=printDailyExpenseReport;$("bevAddItem").onclick=addBeverageItem;$("bevDeleteBtn").onclick=deleteBeverageItem;$("bevSaveIn").onclick=()=>saveBeverageMovement("in");$("bevSaveUse").onclick=()=>saveBeverageMovement("use");$("bevLoadHistory").onclick=filterBeverageHistory;$("stockInItem").onchange=syncStockUnitFields;$("stockUseItem").onchange=syncStockUnitFields;$("stockSettingItem").onchange=syncStockSettings;$("stockEditItem").onchange=syncStockEditFields;$("saveStockEdit").onclick=saveKitchenIngredientEdit;$("mergeStockItems").onclick=mergeKitchenDuplicates;$("saveStockIn").onclick=()=>saveStockMovement("in");$("saveStockUse").onclick=()=>saveStockMovement("use");$("saveStockSettings").onclick=saveStockItemSettings;$("recipeProduct").onchange=()=>{syncRecipeSizeOptions();renderRecipeRows()};$("recipeSize").onchange=renderRecipeRows;$("recipeIngredient").onchange=syncRecipeUnit;$("saveRecipe").onclick=saveRecipe;$("stockSearch").oninput=renderStockTable;$("loadStockHistory").onclick=filterStockHistory;$("addCategory").onclick=addCategory;$("search").oninput=renderItems;$("type").onchange=()=>{cart.forEach(x=>{if(x.priceEditable&&!x.manualPrice){let next=$("type").value==="dine_in"?x.dineInPrice:x.takeawayPrice;x.price=Number(next)||0;x.defaultPrice=x.price}});renderItems();renderCart()};$("checkout").onclick=checkout;$("sendKitchen").onclick=sendDineInToKitchen;$("sendAddedKitchen").onclick=sendAddedItemsToKitchen;$("cancelOrderEdit").onclick=cancelOrderEdit;$("saveprice").onclick=savePrice;$("deleteProduct").onclick=deleteProductPermanently;$("addProduct").onclick=addProduct;$("loadPastSummary").onclick=loadPastSummary;$("product").onchange=syncMenuEditor;$("newProductCategory").onchange=syncNewProductPriceFields;$("editProductCategory").onchange=()=>{
+$("signin").onclick=signIn;$("rewardsFind").onclick=lookupRewardsMember;$("rewardsRegister").onclick=registerRewardsMember;$("rewardsClear").onclick=clearRewardsMember;$("addKitchenItem").onclick=addKitchenStockItem;$("saveExpense").onclick=saveDailyExpense;$("expenseDate").onchange=loadDailyExpenses;$("printDailyExpense").onclick=printDailyExpenseReport;$("bevAddItem").onclick=addBeverageItem;$("bevDeleteBtn").onclick=deleteBeverageItem;$("bevSaveIn").onclick=()=>saveBeverageMovement("in");$("bevSaveUse").onclick=()=>saveBeverageMovement("use");$("bevLoadHistory").onclick=filterBeverageHistory;$("stockInItem").onchange=syncStockUnitFields;$("stockUseItem").onchange=syncStockUnitFields;$("stockSettingItem").onchange=syncStockSettings;$("stockEditItem").onchange=syncStockEditFields;$("saveStockEdit").onclick=saveKitchenIngredientEdit;$("mergeStockItems").onclick=mergeKitchenDuplicates;$("saveStockIn").onclick=()=>saveStockMovement("in");$("saveStockUse").onclick=()=>saveStockMovement("use");$("saveStockSettings").onclick=saveStockItemSettings;$("recipeProduct").onchange=()=>{syncRecipeSizeOptions();renderRecipeRows()};$("recipeSize").onchange=renderRecipeRows;$("recipeIngredient").onchange=syncRecipeUnit;$("saveRecipe").onclick=saveRecipe;$("stockSearch").oninput=renderStockTable;$("loadStockHistory").onclick=filterStockHistory;$("addCategory").onclick=addCategory;$("search").oninput=renderItems;$("type").onchange=()=>{cart.forEach(x=>{if(x.priceEditable&&!x.manualPrice){let next=$("type").value==="dine_in"?x.dineInPrice:x.takeawayPrice;x.price=Number(next)||0;x.defaultPrice=x.price}});$("sendKitchen").classList.toggle("hidden",$("type").value!=="dine_in"||!!editingOrder);renderItems();renderCart()};$("checkout").onclick=checkout;$("savePending").onclick=savePendingBill;$("sendKitchen").onclick=sendDineInToKitchen;$("sendAddedKitchen").onclick=sendAddedItemsToKitchen;$("cancelOrderEdit").onclick=cancelOrderEdit;$("saveprice").onclick=savePrice;$("deleteProduct").onclick=deleteProductPermanently;$("addProduct").onclick=addProduct;$("loadPastSummary").onclick=loadPastSummary;$("product").onchange=syncMenuEditor;$("newProductCategory").onchange=syncNewProductPriceFields;$("editProductCategory").onchange=()=>{
   let categoryName=cats.find(c=>String(c.id)===String($("editProductCategory").value))?.name||"";
   let drink=isDrinkCategoryName(categoryName),portion=isPortionCategoryName(categoryName);
   $("standardEditPrice").classList.toggle("hidden",drink);
@@ -908,6 +991,7 @@ $("signin").onclick=signIn;$("rewardsFind").onclick=lookupRewardsMember;$("rewar
   $("price").previousElementSibling.textContent="PRICE (LKR)";
 };$("newProductCategory").onchange=syncNewProductPriceFields;$("uploadPhoto").onclick=uploadProductPhoto;$("removePhoto").onclick=removeProductPhoto;$("logout").onclick=async()=>{await db.auth.signOut();location.reload()};
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=async()=>{["billing","orders","reports","menu","stock","beverages","dailyExpenses"].forEach(t=>$(t).classList.toggle("hidden",t!==b.dataset.tab));document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));if(b.dataset.tab==="beverages"&&staff?.role==="owner")await loadBeverageStock();if(b.dataset.tab==="stock"&&staff?.role==="owner")await loadKitchenStock();if(b.dataset.tab==="menu"&&staff?.role==="owner"){await loadKitchenStock();await loadRecipeManager()}if(b.dataset.tab==="dailyExpenses"&&staff?.role==="owner")await loadDailyExpenses()});
+$("sendKitchen").classList.toggle("hidden",$("type").value!=="dine_in");
 if(!configured)$("setup").textContent="Before using: paste your Supabase publishable key into SUPABASE_PUBLISHABLE_KEY in this file.";else $("setup").classList.add("hidden");
 if(db){db.auth.getSession().then(({data})=>{if(data.session){user=data.session.user;startApp()}});db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT")location.reload()})}
 </script></body></html>
