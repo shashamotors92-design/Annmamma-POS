@@ -605,7 +605,7 @@ function displayCategoryName(name){
   return isDrinkCategoryName(name) ? "Drinks & Beverages" : name;
 }
 function foodPhotoFor(p){return p.image_url||"";}
-function isDrinkProduct(p){if(!p)return false;const category=cats.find(c=>String(c.id)===String(p.category_id));return isDrinkCategoryName(category?.name||p.category_name||p.category||"");}
+function isDrinkProduct(p){return isDrinkCategoryName(cats.find(c=>c.id===p.category_id)?.name||"");}
 function isPortionCategoryName(name){
   const n=normalizeCategoryName(name);
   return ["noodles","pasta","fried rice","kottu"].includes(n);
@@ -675,26 +675,45 @@ async function recordAutoBeverageUsage(items,orderNo){
   ]);
   if(stockError||movementError)return "Beverage stock was not updated: "+(stockError||movementError).message;
   const active=(stockItems||[]).filter(x=>x.is_active!==false);
-  const norm=v=>String(v||"").toLowerCase().replace(/\b(\d+(?:\.\d+)?)\s*(ml|l)\b/g," ").replace(/[^a-z0-9]/g,"");
-  const sizeOf=v=>{const m=String(v||"").toLowerCase().match(/(\d+(?:\.\d+)?)\s*(ml|l)\b/);return m?m[1]+m[2]:""};
-  const stockBalance=id=>(movements||[]).filter(m=>m.beverage_item_id===id).reduce((n,m)=>n+(m.movement_type==="in"?Number(m.quantity):-Number(m.quantity)),0);
-  const grouped=new Map();
-  const unmatched=[];
+  const cleanSize=v=>{
+    const m=String(v||"").toLowerCase().replace(/,/g,"").match(/(\d+(?:\.\d+)?)\s*(ml|milliliters?|l|liters?)\b/);
+    if(!m)return "";
+    const amount=Number(m[1]);
+    return m[2].startsWith("l")?" "+(amount*1000)+"ml":" "+amount+"ml";
+  };
+  const norm=v=>String(v||"").toLowerCase()
+    .replace(/(\d+(?:\.\d+)?)\s*(milliliters?|ml|liters?|l)\b/g," ")
+    .replace(/[^a-z0-9]/g,"");
+  const stockBalance=id=>(movements||[]).filter(m=>String(m.beverage_item_id)===String(id))
+    .reduce((n,m)=>n+(m.movement_type==="in"?Number(m.quantity):-Number(m.quantity)),0);
+  const grouped=new Map(),unmatched=[];
   for(const line of drinkLines){
-    const base=norm(line.name),size=sizeOf(line.name);
+    const product=products.find(p=>String(p.id)===String(line.id));
+    const displayName=String(line.name||product?.name||"");
+    const base=norm(displayName),size=cleanSize(displayName);
     let candidates=active.filter(x=>norm(x.name)===base);
-    if(size)candidates=candidates.filter(x=>sizeOf(x.bottle_size)===size);
-    if(!candidates.length&&!size){const byName=active.filter(x=>norm(x.name)===base);if(byName.length===1)candidates=byName;}
-    if(candidates.length!==1){unmatched.push(line.name+(size?" "+size:""));continue;}
-    const item=candidates[0];grouped.set(item.id,{item,qty:(grouped.get(item.id)?.qty||0)+Number(line.qty||0)});
+    if(size)candidates=candidates.filter(x=>cleanSize(x.bottle_size)===size);
+    else if(candidates.length>1) {
+      const productSize=cleanSize(product?.name);
+      if(productSize)candidates=candidates.filter(x=>cleanSize(x.bottle_size)===productSize);
+    }
+    if(candidates.length!==1){
+      unmatched.push(displayName+(size?size:"")+" (matching stock records: "+candidates.length+")");
+      continue;
+    }
+    const item=candidates[0];
+    grouped.set(String(item.id),{item,qty:(grouped.get(String(item.id))?.qty||0)+Number(line.qty||0)});
   }
   const rows=[];
   for(const {item,qty} of grouped.values()){
     const available=stockBalance(item.id);
-    if(qty>available){unmatched.push(item.name+" (available "+available+", sold "+qty+")");continue;}
+    if(qty>available){unmatched.push(item.name+" "+(item.bottle_size||"")+" (available "+available+", sold "+qty+")");continue;}
     rows.push({beverage_item_id:item.id,movement_type:"use",quantity:qty,movement_date:localDateInput(),note:"Automatic sale usage · Order "+orderNo,created_by:user.id});
   }
-  if(rows.length){const {error}=await db.from("beverage_stock_movements").insert(rows);if(error)return "Bill saved, but Beverage Used Stock could not be updated: "+error.message;}
+  if(rows.length){
+    const {error}=await db.from("beverage_stock_movements").insert(rows);
+    if(error)return "Bill saved, but Beverage Used Stock could not be updated: "+error.message;
+  }
   return unmatched.length?"Beverage stock needs attention for: "+unmatched.join(", ")+". Check beverage name / bottle size and available stock.":"";
 }
 
