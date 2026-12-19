@@ -676,13 +676,13 @@ async function recordAutoBeverageUsage(items,orderNo){
   if(stockError||movementError)return "Beverage stock was not updated: "+(stockError||movementError).message;
   const active=(stockItems||[]).filter(x=>x.is_active!==false);
   const cleanSize=v=>{
-    const m=String(v||"").toLowerCase().replace(/,/g,"").match(/(\d+(?:\.\d+)?)\s*(milliliters?|ml|liters?|litres?|l)\b/);
+    const m=String(v||"").toLowerCase().replace(/,/g,"").match(/(\d+(?:\.\d+)?)\s*(ml|milliliters?|l|liters?)\b/);
     if(!m)return "";
     const amount=Number(m[1]);
-    return m[2].startsWith("l")?" "+(amount*1000)+"ml":" "+amount+"ml";
+    return (m[2].startsWith("l")?amount*1000:amount)+"ml";
   };
   const norm=v=>String(v||"").toLowerCase()
-    .replace(/(\d+(?:\.\d+)?)\s*(milliliters?|ml|liters?|litres?|l)\b/g," ")
+    .replace(/(\d+(?:\.\d+)?)\s*(milliliters?|ml|liters?|l)\b/g," ")
     .replace(/[^a-z0-9]/g,"");
   const stockBalance=id=>(movements||[]).filter(m=>String(m.beverage_item_id)===String(id))
     .reduce((n,m)=>n+(m.movement_type==="in"?Number(m.quantity):-Number(m.quantity)),0);
@@ -690,15 +690,20 @@ async function recordAutoBeverageUsage(items,orderNo){
   for(const line of drinkLines){
     const product=products.find(p=>String(p.id)===String(line.id));
     const displayName=String(line.name||product?.name||"");
-    const base=norm(displayName),size=cleanSize(displayName)||cleanSize(product?.name);
-    const nameMatches=active.filter(x=>{
+    const productName=String(product?.name||displayName);
+    const base=norm(displayName)||norm(productName);
+    const size=cleanSize(displayName)||cleanSize(productName);
+    // Match both common stock setups: name="Water bottle", size="500ml"
+    // and name="Water bottle 500ml", size="500ml". Ignore harmless spaces,
+    // punctuation and case differences in names and bottle-size labels.
+    let candidates=active.filter(x=>{
       const stockName=norm(x.name);
-      return stockName===base || (stockName.length>=5 && base.length>=5 && (stockName.includes(base)||base.includes(stockName)));
+      return stockName===base || (stockName && base && (stockName.includes(base)||base.includes(stockName)));
     });
-    let candidates=nameMatches;
-    if(size)candidates=candidates.filter(x=>cleanSize(x.bottle_size)===size || cleanSize(x.name)===size);
+    if(size)candidates=candidates.filter(x=>cleanSize(x.bottle_size)===size);
+    else if(candidates.length>1)candidates=candidates.filter(x=>!cleanSize(x.bottle_size));
     if(candidates.length!==1){
-      unmatched.push(displayName+(size?" ("+size.trim()+")":"")+" (matching stock records: "+candidates.length+")");
+      unmatched.push(displayName+" (matching stock records: "+candidates.length+")");
       continue;
     }
     const item=candidates[0];
