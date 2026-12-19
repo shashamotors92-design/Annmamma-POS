@@ -605,7 +605,7 @@ function displayCategoryName(name){
   return isDrinkCategoryName(name) ? "Drinks & Beverages" : name;
 }
 function foodPhotoFor(p){return p.image_url||"";}
-function isDrinkProduct(p){return isDrinkCategoryName(cats.find(c=>c.id===p.category_id)?.name||"");}
+function isDrinkProduct(p){if(!p)return false;const category=cats.find(c=>String(c.id)===String(p.category_id));return isDrinkCategoryName(category?.name||p.category_name||p.category||"");}
 function isPortionCategoryName(name){
   const n=normalizeCategoryName(name);
   return ["noodles","pasta","fried rice","kottu"].includes(n);
@@ -667,7 +667,7 @@ async function startAddToOrder(o,btn){
 function cancelOrderEdit(){editingOrder=null;$("sendKitchen").classList.toggle("hidden",$("type").value!=="dine_in");$("savePending").classList.remove("hidden");$("sendAddedKitchen").classList.add("hidden");cart=[];$("paid").value="";$("paid").placeholder="Amount received";$("table").value="";$("currentOrderHeading").textContent="Current Order";$("editOrderNotice").classList.add("hidden");$("cancelOrderEdit").classList.add("hidden");$("cancelOrderEdit").textContent="Cancel Add Items";$("checkout").textContent="Complete Sale & Print";renderCart()}
 
 async function recordAutoBeverageUsage(items,orderNo){
-  const drinkLines=items.filter(x=>isDrinkProduct(products.find(p=>p.id===x.id)));
+  const drinkLines=items.filter(x=>isDrinkProduct(products.find(p=>String(p.id)===String(x.id))));
   if(!drinkLines.length)return "";
   const [{data:stockItems,error:stockError},{data:movements,error:movementError}]=await Promise.all([
     db.from("beverage_stock_items").select("id,name,bottle_size,is_active"),
