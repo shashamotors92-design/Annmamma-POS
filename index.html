@@ -748,7 +748,32 @@ function exportServiceChargeReport(){
  const csv=lines.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`AnnMamma_Service_Charge_${$("serviceFrom").value}_to_${$("serviceTo").value}.csv`;a.click();URL.revokeObjectURL(url);
 }
-function renderReports(){let today=orders.filter(o=>new Date(o.created_at).toDateString()===new Date().toDateString()&&o.status==="completed");$("count").textContent=today.length;$("sales").textContent=money(today.reduce((s,o)=>s+Number(o.total),0))}
+async function renderReports(){
+  // Load every completed order for the local business day; the Orders screen is
+  // intentionally limited to the latest 100 rows and must not limit daily totals.
+  const {start,end}=dayBounds(localDateValue());
+  try{
+    let today=[],offset=0,pageSize=1000;
+    while(true){
+      const {data,error}=await db.from("orders")
+        .select("id,total,created_at,status")
+        .eq("status","completed")
+        .gte("created_at",start).lt("created_at",end)
+        .order("created_at",{ascending:true})
+        .range(offset,offset+pageSize-1);
+      if(error)throw error;
+      const page=data||[];today.push(...page);
+      if(page.length<pageSize)break;
+      offset+=pageSize;
+    }
+    $("count").textContent=today.length;
+    $("sales").textContent=money(today.reduce((sum,o)=>sum+Number(o.total||0),0));
+  }catch(e){
+    console.error("Could not load complete daily sales summary:",e);
+    $("count").textContent="—";
+    $("sales").textContent="Could not load";
+  }
+}
 async function loadPastSummary(){let from=$("pastFrom").value,to=$("pastTo").value;if(!from||!to){$("pastMsg").textContent="Please select both dates.";return}if(from>to){$("pastMsg").textContent="From date must be before or equal to To date.";return}$("loadPastSummary").disabled=true;$("pastMsg").textContent="Loading past sales...";$("pastItemRows").innerHTML="";$("pastOrderRows").innerHTML="";try{let end=new Date(to+"T00:00:00");end.setDate(end.getDate()+1);let {data:past,error}=await db.from("orders").select("id,order_no,total,order_type,created_at,status").eq("status","completed").gte("created_at",new Date(from+"T00:00:00").toISOString()).lt("created_at",end.toISOString()).order("created_at",{ascending:false});if(error)throw error;past=past||[];$("pastOrderCount").textContent=past.length;$("pastSalesTotal").textContent=money(past.reduce((sum,o)=>sum+Number(o.total||0),0));if(past.length){let ids=past.map(o=>o.id);let {data:lines,error:lineError}=await db.from("order_items").select("item_name,quantity,line_total").in("order_id",ids);if(lineError)throw lineError;let grouped={};(lines||[]).forEach(x=>{let k=x.item_name||"Unknown item";if(!grouped[k])grouped[k]={qty:0,sales:0};grouped[k].qty+=Number(x.quantity||0);grouped[k].sales+=Number(x.line_total||0)});Object.entries(grouped).sort((a,b)=>b[1].qty-a[1].qty).forEach(([name,v])=>{let tr=document.createElement("tr");[name,String(v.qty),money(v.sales)].forEach(val=>{let td=document.createElement("td");td.textContent=val;tr.append(td)});$("pastItemRows").append(tr)})}past.forEach(o=>{let tr=document.createElement("tr");[o.order_no,new Date(o.created_at).toLocaleString(),money(o.total),o.order_type].forEach(val=>{let td=document.createElement("td");td.textContent=val;tr.append(td)});$("pastOrderRows").append(tr)});$("pastMsg").textContent="Showing "+from+" to "+to+" · "+past.length+" completed orders."}catch(e){$("pastMsg").textContent="Could not load past summary: "+e.message}finally{$("loadPastSummary").disabled=false}}
 async function printReceipt(){
   // Wait until the receipt logo and browser fonts are ready before sending it to print.
