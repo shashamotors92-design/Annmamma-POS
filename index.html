@@ -605,7 +605,7 @@ function displayCategoryName(name){
   return isDrinkCategoryName(name) ? "Drinks & Beverages" : name;
 }
 function foodPhotoFor(p){return p.image_url||"";}
-function isDrinkProduct(p){return isDrinkCategoryName(cats.find(c=>c.id===p.category_id)?.name||"");}
+function isDrinkProduct(p){if(!p||!p.category_id)return false;return isDrinkCategoryName(cats.find(c=>String(c.id)===String(p.category_id))?.name||"");}
 function isPortionCategoryName(name){
   const n=normalizeCategoryName(name);
   return ["noodles","pasta","fried rice","kottu"].includes(n);
