@@ -270,7 +270,34 @@ function renderCats(){ $("categories").innerHTML="";["All",...cats.map(c=>c.name
 
 let kitchenStockItems=[],stockMovements=[];
 function localDateInput(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
-async function loadKitchenStock(){let [a,b]=await Promise.all([db.from("kitchen_items").select("id,name,unit,low_stock").order("name"),db.from("kitchen_stock_movements").select("id,kitchen_item_id,movement_type,quantity,movement_date,note,created_at").order("movement_date",{ascending:false}).limit(1000)]);if(a.error||b.error){alert("Stock setup required: "+(a.error||b.error).message+". Please run the Stock Management SQL first.");return}kitchenStockItems=a.data||[];stockMovements=b.data||[];["stockInItem","stockUseItem","stockSettingItem","stockEditItem","stockMergeKeep","stockMergeDup"].forEach(id=>{$(id).innerHTML=kitchenStockItems.map(x=>`<option value="${x.id}">${x.name} (${x.unit||"pieces"})</option>`).join("")});["stockInDate","stockUseDate","kitchenUsageReportDate"].forEach(id=>$(id).value=localDateInput());let first=kitchenStockItems[0];if(first){syncStockUnitFields();syncStockSettings();syncStockEditFields()}renderStockTable();renderStockHistory(stockMovements);renderStockStats()}
+async function fetchAllKitchenStockMovements(){
+ const pageSize=1000;let from=0,all=[];
+ while(true){
+  const {data,error}=await db.from("kitchen_stock_movements")
+   .select("id,kitchen_item_id,movement_type,quantity,movement_date,note,created_at")
+   .order("movement_date",{ascending:false})
+   .order("created_at",{ascending:false})
+   .order("id",{ascending:false})
+   .range(from,from+pageSize-1);
+  if(error)throw error;
+  const rows=data||[];all=all.concat(rows);
+  if(rows.length<pageSize)break;
+  from+=pageSize;
+ }
+ return all;
+}
+async function loadKitchenStock(){
+ try{
+  const {data:items,error:itemError}=await db.from("kitchen_items").select("id,name,unit,low_stock").order("name");
+  if(itemError)throw itemError;
+  const movements=await fetchAllKitchenStockMovements();
+  kitchenStockItems=items||[];stockMovements=movements;
+  ["stockInItem","stockUseItem","stockSettingItem","stockEditItem","stockMergeKeep","stockMergeDup"].forEach(id=>{$(id).innerHTML=kitchenStockItems.map(x=>`<option value="${x.id}">${x.name} (${x.unit||"pieces"})</option>`).join("")});
+  ["stockInDate","stockUseDate","kitchenUsageReportDate"].forEach(id=>$(id).value=localDateInput());
+  let first=kitchenStockItems[0];if(first){syncStockUnitFields();syncStockSettings();syncStockEditFields()}
+  renderStockTable();renderStockHistory(stockMovements);renderStockStats();
+ }catch(error){alert("Could not load Kitchen Stock: "+(error?.message||error)+". Please check the database connection and stock permissions.");}
+}
 function stockBalance(itemId){return stockMovements.filter(x=>x.kitchen_item_id===itemId).reduce((v,x)=>v+(x.movement_type==="in"?Number(x.quantity):-Number(x.quantity)),0)}
 function syncStockUnitFields(){let a=kitchenStockItems.find(x=>x.id===$("stockInItem").value),b=kitchenStockItems.find(x=>x.id===$("stockUseItem").value);$("stockInUnit").value=a?.unit||"pieces";$("stockUseUnit").value=b?.unit||"pieces"}
 function syncStockSettings(){let x=kitchenStockItems.find(x=>x.id===$("stockSettingItem").value);if(!x)return;$("stockSettingUnit").value=x.unit||"pieces";$("stockLowLimit").value=x.low_stock??0}
@@ -605,7 +632,7 @@ function displayCategoryName(name){
   return isDrinkCategoryName(name) ? "Drinks & Beverages" : name;
 }
 function foodPhotoFor(p){return p.image_url||"";}
-function isDrinkProduct(p){if(!p||!p.category_id)return false;return isDrinkCategoryName(cats.find(c=>String(c.id)===String(p.category_id))?.name||"");}
+function isDrinkProduct(p){return isDrinkCategoryName(cats.find(c=>c.id===p.category_id)?.name||"");}
 function isPortionCategoryName(name){
   const n=normalizeCategoryName(name);
   return ["noodles","pasta","fried rice","kottu"].includes(n);
