@@ -226,7 +226,7 @@
 <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
 <h2>Offers Management</h2><p class="tiny muted">Create a percentage discount or Buy X Get Y Free offer for a menu item. Set the dates and activate/deactivate each offer.</p>
 <label>BUY ITEM 1</label><select id="offerProduct"></select>
-<label>OFFER TYPE</label><select id="offerType"><option value="percentage">Percentage Discount (%)</option><option value="fixed_amount">Fixed Amount Discount (LKR)</option><option value="buy_get">Buy X Get Y Free</option></select>
+<label>OFFER TYPE</label><select id="offerType"><option value="percentage">Percentage Discount (%)</option><option value="fixed_amount">Fixed Amount Discount (LKR)</option><option value="buy_get">Free Item (Buy X Get Y Free)</option></select>
 <div id="offerPercentFields"><label>DISCOUNT PERCENTAGE (%)</label><input id="offerPercent" type="number" min="1" max="100" step="0.01" placeholder="e.g. 20"></div><div id="offerFixedFields" class="hidden"><label>DISCOUNT AMOUNT (LKR)</label><input id="offerFixedAmount" type="number" min="0.01" step="0.01" placeholder="e.g. 100 or 200"></div>
 <div id="offerBuyFields" class="hidden"><label>BUY ITEM 2</label><select id="offerProduct2"></select><div class="grid2"><div><label>QUANTITY REQUIRED OF EACH ITEM</label><input id="offerBuyQty" type="number" min="1" step="1" value="1"></div><div><label>FREE QUANTITY</label><input id="offerFreeQty" type="number" min="1" step="1" value="1"></div></div><label>FREE MENU ITEM</label><select id="offerFreeProduct"></select></div>
 <div class="grid2"><div><label>START DATE</label><input id="offerStart" type="date"></div><div><label>END DATE</label><input id="offerEnd" type="date"></div></div>
