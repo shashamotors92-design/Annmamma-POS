@@ -689,11 +689,38 @@ function updateHalfHalfPreview(){const a=products.find(p=>String(p.id)===String(
 function closeHalfHalfModal(){$("halfHalfModal").classList.add("hidden")}
 function addHalfHalfToCart(){const a=products.find(p=>String(p.id)===String($("halfPizza1").value)),b=products.find(p=>String(p.id)===String($("halfPizza2").value));if(!a||!b||a.id===b.id){alert("Choose two different Pizza items.");return}const price=Math.max(Number(a.price),Number(b.price));cart.push({id:"halfhalf-"+Date.now(),name:"Half & Half Pizza · "+a.name+" / "+b.name,price,qty:1,portionSize:null,priceEditable:false,manualPrice:false,isHalfHalf:true,halfProduct1Id:a.id,halfProduct2Id:b.id,halfProduct1Name:a.name,halfProduct2Name:b.name});closeHalfHalfModal();renderCart()}
 function cartItemName(x){return x.name+(x.portionSize?" ("+x.portionSize+")":"")+(x.isFreeOffer?" (FREE)":"")}
-function renderItems(){let q=$("search").value.toLowerCase();$("items").innerHTML="";products.filter(p=>(category==="All"||cats.find(c=>c.id===p.category_id)?.name===category)&&p.name.toLowerCase().includes(q)).forEach(p=>{let drink=isDrinkProduct(p),type=$("type").value,chosen=drink?(type==="dine_in"?p.dine_in_price:p.takeaway_price):p.price;let b=document.createElement("button");b.className="item";b.disabled=!drink&&!(Number(p.price)>0);let info=document.createElement("span");info.className="food-info";if(p.image_url){let img=document.createElement("img");img.className="food-photo";img.src=p.image_url;img.alt=p.name;img.loading="lazy";img.decoding="async";img.fetchPriority="low";img.onerror=()=>{img.replaceWith(makePhotoPlaceholder())};b.append(img)}else{b.append(makePhotoPlaceholder())}let n=document.createElement("strong");n.textContent=p.name+(activeOfferFor(p.id)?" · OFFER":"");let v=document.createElement("span");v.className="food-price";v.textContent=activeOfferFor(p.id)?offerDescription(activeOfferFor(p.id))+" · "+(drink?(chosen===null||chosen===undefined?"Set price in order":money(chosen)):(isPortionProduct(p)?"Medium / Large":money(p.price))):(drink?(chosen===null||chosen===undefined?"Set price in order":money(chosen)):(isPortionProduct(p)?"Medium / Large":money(p.price)));info.append(n,v);b.append(info);b.onclick=()=>{if(!drink){if(isPortionProduct(p)){openPortionModal(p);return}addProductToCart(p,null,Number(p.price)||0);return}addProductToCart(p,null,Number(chosen)||0)};$("items").append(b)})} function makePhotoPlaceholder(){let d=document.createElement("div");d.className="food-placeholder";d.textContent="Upload food photo";return d}
+function renderItems(){let q=$("search").value.toLowerCase();$("items").innerHTML="";products.filter(p=>(category==="All"||cats.find(c=>c.id===p.category_id)?.name===category)&&p.name.toLowerCase().includes(q)).forEach(p=>{let drink=isDrinkProduct(p),type=$("type").value,chosen=drink?(type==="dine_in"?p.dine_in_price:p.takeaway_price):p.price;let b=document.createElement("button");b.className="item";b.disabled=!drink&&!(Number(p.price)>0);let info=document.createElement("span");info.className="food-info";if(p.image_url){let img=document.createElement("img");img.className="food-photo";img.src=p.image_url;img.alt=p.name;img.loading="lazy";img.decoding="async";img.fetchPriority="low";img.onerror=()=>{img.replaceWith(makePhotoPlaceholder())};b.append(img)}else{b.append(makePhotoPlaceholder())}let n=document.createElement("strong");n.textContent=p.name+(activeOfferFor(p.id)?" · OFFER":"");let v=document.createElement("span");v.className="food-price";v.textContent=activeOfferFor(p.id)?offerDescription(activeOfferFor(p.id))+" · "+(drink?(chosen===null||chosen===undefined?"Set price in order":money(chosen)):(isPortionProduct(p)?"Medium / Large":money(p.price))):(drink?(chosen===null||chosen===undefined?"Set price in order":money(chosen)):(isPortionProduct(p)?"Medium / Large":money(p.price)));info.append(n,v);b.append(info);b.type="button";b.onclick=(ev)=>{ev.preventDefault();if(!drink){if(isPortionProduct(p)){openPortionModal(p);return}addProductToCart(p,null,Number(p.price)||0);return}addProductToCart(p,null,Number(chosen)||0)};$("items").append(b)})} function makePhotoPlaceholder(){let d=document.createElement("div");d.className="food-placeholder";d.textContent="Upload food photo";return d}
 let pendingPortionProduct=null;
 function openPortionModal(p){pendingPortionProduct=p;$("portionProductName").textContent=p.name;$("chooseMedium").textContent="Medium"+(Number(p.medium_price)>0?" · "+money(p.medium_price):" · Price not set");$("chooseLarge").textContent="Large"+(Number(p.price)>0?" · "+money(p.price):" · Price not set");$("chooseMedium").disabled=!(Number(p.medium_price)>0);$("chooseLarge").disabled=!(Number(p.price)>0);$("portionModal").classList.remove("hidden")}
 function closePortionModal(){pendingPortionProduct=null;$("portionModal").classList.add("hidden")}
-function addProductToCart(p,size,unitPrice){let drink=isDrinkProduct(p);let existing=cart.find(x=>String(x.id)===String(p.id)&&(drink||x.portionSize===(size||null))&&!x.isFreeOffer);if(existing){existing.qty=Number(existing.qty||0)+1;renderCart();return}cart.push({id:p.id,name:p.name,portionSize:size||null,price:unitPrice,qty:1,priceEditable:drink,manualPrice:false,defaultPrice:unitPrice,dineInPrice:p.dine_in_price,takeawayPrice:p.takeaway_price});renderCart()}
+function addProductToCart(p,size,unitPrice){
+  const drink=isDrinkProduct(p);
+  const normalizedId=String(p.id);
+  const normalizedSize=size?String(size).trim().toLowerCase():null;
+  // Repeated taps in a normal order (including Dine In) increase quantity.
+  // While editing a saved bill, merge only rows added during this edit.
+  const existing=cart.find(x=>{
+    if(String(x.id)!==normalizedId||x.isFreeOffer||x.isHalfHalf)return false;
+    if(editingOrder&&!x.isAddedDuringEdit)return false;
+    return drink||String(x.portionSize||"").trim().toLowerCase()===(normalizedSize||"");
+  });
+  if(existing){
+    existing.qty=Math.max(0,Number(existing.qty)||0)+1;
+    if(existing.priceEditable&&!existing.manualPrice&&Number(unitPrice)>0){
+      existing.price=Number(unitPrice);
+      existing.defaultPrice=Number(unitPrice);
+    }
+    renderCart();
+    return;
+  }
+  cart.push({
+    id:p.id,name:p.name,portionSize:size||null,price:Number(unitPrice)||0,qty:1,
+    priceEditable:drink,manualPrice:false,defaultPrice:Number(unitPrice)||0,
+    dineInPrice:p.dine_in_price,takeawayPrice:p.takeaway_price,
+    isAddedDuringEdit:!!editingOrder
+  });
+  renderCart();
+}
 $("chooseMedium").onclick=()=>{if(!pendingPortionProduct)return;let p=pendingPortionProduct;addProductToCart(p,"Medium",Number(p.medium_price));closePortionModal()};
 $("chooseLarge").onclick=()=>{if(!pendingPortionProduct)return;let p=pendingPortionProduct;addProductToCart(p,"Large",Number(p.price));closePortionModal()};
 $("cancelPortion").onclick=closePortionModal;
@@ -755,7 +782,7 @@ async function startAddToOrder(o,btn){
     $("type").value=check.order_type||"takeaway";$("table").value=check.table_label||"";$("payment").value=check.payment_method||"cash";
     const editGross=cart.reduce((sum,x)=>sum+Number(x.price||0)*Number(x.qty||0),0);$("billDiscountPercent").value=editGross>0?((Number(check.discount||0)/editGross)*100).toFixed(2):"0";$("paid").value="0";$("paid").placeholder="Additional amount received (LKR)";
     $("currentOrderHeading").textContent=check.status==="pending"?"Complete Dine-in Bill":"Edit Existing Bill";
-    $("editOrderNotice").classList.remove("hidden");$("editOrderNotice").textContent="Editing bill "+check.order_no+". Change quantities, remove items, adjust beverage prices or add new items. The bill number will stay the same.";
+    $("editOrderNotice").classList.remove("hidden");$("editOrderNotice").textContent="Editing bill "+check.order_no+". Tap any menu item to add it to this bill. New items are saved under the same bill number. You can also change quantities or remove items.";
     $("cancelOrderEdit").classList.remove("hidden");$("cancelOrderEdit").textContent="Cancel Edit";$("sendKitchen").classList.add("hidden");$("savePending").classList.toggle("hidden",check.status!=="pending");$("sendAddedKitchen").classList.toggle("hidden",!(check.status==="pending"&&check.order_type==="dine_in"));$("checkout").textContent=check.status==="pending"?"Complete Bill & Print":"Save Bill Changes & Print";
     renderCart();document.querySelector('[data-tab="billing"]').click();
   }catch(e){alert("Could not open bill for editing: "+e.message)}finally{btn.disabled=false;btn.textContent=old}
@@ -1077,7 +1104,7 @@ async function sendDineInToKitchen(){
 
 async function checkout(){
   if(!cart.length){alert("Add items first.");return}
-  let seenCartKeys=new Set();for(const item of cart){let key=item.id+"::"+(isDrinkProduct(products.find(p=>p.id===item.id))?"drink":(item.portionSize||""));if(seenCartKeys.has(key)){alert("Duplicate item detected: "+item.name+". Remove the duplicate line and use the + button to change quantity.");return}seenCartKeys.add(key)}
+  let seenCartKeys=new Set();for(const item of cart){let key=item.id+"::"+(isDrinkProduct(products.find(p=>p.id===item.id))?"drink":(item.portionSize||""));if(seenCartKeys.has(key)&&!item.isAddedDuringEdit){alert("Duplicate item detected: "+item.name+". Remove the duplicate line and use the + button to change quantity.");return}seenCartKeys.add(key)}
   if(cart.some(x=>!Number.isFinite(Number(x.price))||Number(x.price)<=0)){alert("Enter a valid sale price for every Drinks & Beverages item before completing the sale.");return}
   let billCart=offerAdjustedCart(cart);let itemSubtotal=billCart.reduce((s,x)=>s+x.price*x.qty,0),billDiscount=billOfferDiscount(itemSubtotal),subtotal=itemSubtotal-billDiscount,serviceCharge=$("type").value==="dine_in"?subtotal*0.10:0,total=subtotal+serviceCharge,paid=Number($("paid").value||0);
   if(!Number.isFinite(paid)||paid<0){alert("Enter a valid additional payment amount.");return}
@@ -1094,7 +1121,7 @@ async function checkout(){
       const retainedIds=new Set(billCart.map(x=>x.dbItemId).filter(Boolean));
       const removedIds=(oldRows||[]).filter(x=>!retainedIds.has(x.id)).map(x=>x.id);
       if(removedIds.length){const {error}=await db.from("order_items").delete().in("id",removedIds);if(error)throw error;}
-      const newRows=billCart.filter(x=>!x.dbItemId).map(x=>({order_id:current.id,product_id:(x.isHalfHalf||String(x.id).startsWith("legacy-"))?null:x.id,item_name:cartItemName(x),quantity:x.qty,unit_price:x.price,line_total:x.price*x.qty}));
+      const newRows=billCart.filter(x=>x.isAddedDuringEdit||!x.dbItemId).map(x=>({order_id:current.id,product_id:(x.isHalfHalf||String(x.id).startsWith("legacy-"))?null:x.id,item_name:cartItemName(x),quantity:x.qty,unit_price:x.price,line_total:x.price*x.qty}));
       for(const x of billCart.filter(x=>x.dbItemId)){
         const {error}=await db.from("order_items").update({quantity:x.qty,unit_price:x.price,line_total:x.price*x.qty,item_name:cartItemName(x)}).eq("id",x.dbItemId);
         if(error)throw error;
